@@ -25,3 +25,4 @@ export type {
   AttachmentAddResult,
   AttachmentDraft,
 } from "./use-attachment-uploader";
+export type { GetToken } from "./use-session-headers";

@@ -6,6 +6,7 @@ export { ToolCallStatus } from "../core";
 export * from "./hooks";
 
 // UI Components
+export { Ajora, type AjoraProps } from "./components/Ajora";
 export * from "./components/chat";
 
 // Configuration

@@ -25,6 +25,7 @@ function createMockAgent() {
   const fakeAgent = {
     agentId: "default",
     messages: [] as any[],
+    pendingInterrupts: [],
     isRunning: false,
     subscribe: vi.fn((handlers: AgentSubscriber) => {
       subscribers.push(handlers);

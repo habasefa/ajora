@@ -4,6 +4,7 @@ import { AjoraCoreErrorCode } from "../../../core";
 import type { AjoraAssistantMessage } from "../../types/thinking";
 import { toShownMessages } from "../../lib/shown-messages";
 import { renderSlot, shallowEqual, WithSlots } from "../../lib/slots";
+import { continuesBelow } from "./AjoraChatToolCallsView";
 import AjoraChatAssistantMessage from "./AjoraChatAssistantMessage";
 import AjoraChatUserMessage from "./AjoraChatUserMessage";
 import AjoraChatThinkingIndicator from "./AjoraChatThinkingIndicator";
@@ -108,6 +109,12 @@ const MemoizedAssistantMessage = React.memo(
     }
 
     if (prevToolCalls && prevToolCalls.length > 0) {
+      if (
+        continuesBelow(prevProps.messages, prevProps.message) !==
+        continuesBelow(nextProps.messages, nextProps.message)
+      ) {
+        return false;
+      }
       const toolCallIds = new Set(prevToolCalls.map((tc) => tc.id));
 
       const prevToolResults = prevProps.messages.filter(
@@ -211,7 +218,7 @@ const MemoizedCustomMessage = React.memo(
     if (prevProps.position !== nextProps.position) return false;
     if (prevProps.message.content !== nextProps.message.content) return false;
     if (prevProps.message.role !== nextProps.message.role) return false;
-    return true;
+    return prevProps.renderCustomMessage === nextProps.renderCustomMessage;
   },
 );
 

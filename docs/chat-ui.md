@@ -348,12 +348,12 @@ The list follows new and growing content. A drag away from the end stops it, and
 dragging back, the scroll-to-bottom button, or a new message starts it again.
 Set `autoScroll={false}` to turn following off.
 
-To show each new question at the top with room below it for the answer, set
-`anchorLatestUserMessage`. Regenerating an answer does the same. The question
-stays there after a short answer, until the next one:
+Each new question moves to the top, with room below it for the answer, and so
+does a question that is answered again. It stays there after a short answer,
+until the next one. To keep the end of the list in view instead:
 
 ```tsx
-<AjoraChat scrollView={{ anchorLatestUserMessage: true }} />
+<AjoraChat scrollView={{ anchorLatestUserMessage: false }} />
 ```
 
 The same slot accepts `onScroll`, `onScrollBeginDrag`, and `onScrollEndDrag`,

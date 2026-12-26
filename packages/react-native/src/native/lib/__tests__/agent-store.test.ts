@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AbstractAgent, AgentSubscriber, Message } from "../../../ag-ui";
+import type { AbstractAgent, AgentSubscriber, Interrupt, Message } from "../../../ag-ui";
 import { agentStoreOf } from "../agent-store";
 
 const question: Message = { id: "q", role: "user", content: "hi" };
@@ -13,6 +13,7 @@ function setUp({ isRunning = true, drawMs = 0 } = {}) {
   const subscribers = new Set<AgentSubscriber>();
   const agent = {
     messages: [question],
+    pendingInterrupts: [] as Interrupt[],
     isRunning,
     subscribe(subscriber: AgentSubscriber) {
       subscribers.add(subscriber);

@@ -42,7 +42,8 @@ export const DEFAULT_MARKDOWN_THEME: MarkdownTheme = {
 // We maintain our own interface rather than importing from
 // react-native-enriched-markdown because it is an optional peer dep —
 // a static `import type` would break builds for consumers who use
-// their own textRenderer and don't install the library.
+// their own textRenderer and don't install the library. The renderer ignores
+// a name that it does not know, so take them from its `MarkdownStyle`.
 // ---------------------------------------------------------------------------
 
 export interface MarkdownStyle {
@@ -54,11 +55,11 @@ export interface MarkdownStyle {
   h6?: { fontFamily?: string; fontSize?: number; fontWeight?: string; color?: string; marginTop?: number; marginBottom?: number };
   paragraph?: { fontFamily?: string; fontSize?: number; color?: string; marginTop?: number; marginBottom?: number; lineHeight?: number };
   strong?: { fontWeight?: string; color?: string };
-  emphasis?: { fontStyle?: string; color?: string };
+  em?: { fontStyle?: string; color?: string };
   strikethrough?: { color?: string };
-  blockquote?: { fontFamily?: string; borderColor?: string; borderWidth?: number; backgroundColor?: string; color?: string };
+  blockquote?: { fontFamily?: string; fontSize?: number; lineHeight?: number; borderColor?: string; borderWidth?: number; backgroundColor?: string; color?: string };
   list?: { fontFamily?: string; fontSize?: number; lineHeight?: number; bulletColor?: string; markerColor?: string; gapWidth?: number; marginLeft?: number; color?: string };
-  inlineCode?: { fontFamily?: string; fontSize?: number; color?: string; backgroundColor?: string; borderColor?: string };
+  code?: { fontFamily?: string; fontSize?: number; color?: string; backgroundColor?: string; borderColor?: string };
   codeBlock?: {
     fontFamily?: string;
     fontSize?: number;
@@ -71,7 +72,12 @@ export interface MarkdownStyle {
   };
   link?: { color?: string; underline?: boolean };
   table?: {
+    fontFamily?: string;
     fontSize?: number;
+    color?: string;
+    headerTextColor?: string;
+    rowEvenBackgroundColor?: string;
+    rowOddBackgroundColor?: string;
     borderColor?: string;
     borderWidth?: number;
     borderRadius?: number;
@@ -113,14 +119,14 @@ export function createMarkdownStyles(
     h6: { ...font, fontSize: fontSize * 0.9375, fontWeight: "bold", color: textColor },
     paragraph: { ...font, fontSize, color: textColor, lineHeight, marginTop: 10, marginBottom: 10 },
     strong: { fontWeight: "bold", color: textColor },
-    emphasis: { fontStyle: "italic", color: textColor },
+    em: { fontStyle: "italic", color: textColor },
     strikethrough: { color: mutedColor },
-    blockquote: { ...font, borderColor, borderWidth: 3, color: mutedColor },
+    blockquote: { ...font, fontSize, lineHeight, borderColor, borderWidth: 3, color: mutedColor, backgroundColor: "transparent" },
     list: { ...font, fontSize, lineHeight, marginLeft: 10, bulletColor: mutedColor, markerColor: mutedColor, color: textColor },
-    inlineCode: { fontFamily: monoFont, color: textColor, backgroundColor: codeBg, borderColor },
+    code: { fontFamily: monoFont, color: textColor, backgroundColor: codeBg, borderColor },
     codeBlock: { fontFamily: monoFont, color: textColor, backgroundColor: codeBg, borderColor, borderRadius: 8, borderWidth: 1, fontSize: fontSize * 0.875, padding: 12 },
     link: { color: linkColor, underline: true },
-    table: { borderColor },
+    table: { ...font, fontSize: fontSize * 0.9375, color: textColor, borderColor, borderRadius: 8, headerBackgroundColor: codeBg, headerTextColor: textColor, rowEvenBackgroundColor: "transparent", rowOddBackgroundColor: "transparent" },
     thematicBreak: { color: borderColor, height: 1 },
     math: { color: textColor, backgroundColor: codeBg },
     inlineMath: { color: textColor },

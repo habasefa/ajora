@@ -160,3 +160,17 @@ export type {
   AjoraErrorDescription,
   DescribeError,
 } from "../../lib/describe-error";
+
+export {
+  AjoraApprovalCard,
+  type AjoraApprovalCardProps,
+  type AjoraApprovalDetail,
+  type AjoraApprovalState,
+} from "./AjoraApprovalCard";
+
+export {
+  AjoraChatInterrupts,
+  type AjoraChatInterruptsProps,
+  type AjoraInterruptProps,
+  type RenderInterrupt,
+} from "./AjoraChatInterrupts";

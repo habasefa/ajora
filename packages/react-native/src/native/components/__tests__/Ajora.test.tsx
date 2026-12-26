@@ -21,6 +21,7 @@ const system = vi.hoisted(() => ({
 }));
 vi.mock("react-native", async () => ({
   ...(await mocks()).reactNative,
+  StatusBar: () => null,
   useColorScheme: () => system.scheme,
   AppState: {
     addEventListener: (_: string, listener: (state: string) => void) => {

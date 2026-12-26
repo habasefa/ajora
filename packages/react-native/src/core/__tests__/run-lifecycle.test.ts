@@ -286,6 +286,7 @@ describe("stopping a run while a frontend tool executes", () => {
     const agent: any = {
       agentId: "custom",
       messages: [],
+      pendingInterrupts: [],
       setMessages: (m: any[]) => (agent.messages = m),
       abortRun: vi.fn(),
       subscribe: () => ({ unsubscribe() {} }),

@@ -111,6 +111,14 @@ export interface AjoraChatInputProps {
   ) => void;
   /** Attachments that are kept outside of the composer, for each thread. */
   attachmentDraft?: AttachmentDraft;
+  /** Whether a message can be sent while the agent is running. */
+  canQueue?: boolean;
+  /** Messages that are sent once the agent is done. */
+  queuedMessages?: ReadonlyArray<{ id: string; text: string }>;
+  onEditQueuedMessage?: (id: string) => void;
+  onRemoveQueuedMessage?: (id: string) => void;
+  /** Given while the composer has an earlier message in it, to change it. */
+  onCancelEdit?: () => void;
   /** Callback to stop the current operation */
   onStop?: () => void;
   /** Whether the agent is currently running */

@@ -152,7 +152,6 @@ function HiddenByKeyboard({ children }: { children: React.ReactNode }) {
   const fade = useAnimatedStyle(
     // Gone halfway, before the composer slides over them.
     () => ({ opacity: Math.max(0, 1 - 2 * (progress?.value ?? 0)) }),
-    [progress],
   );
   return (
     <Animated.View

@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useMemo } from "react";
-import { StyleSheet, useColorScheme, View } from "react-native";
+import { StatusBar, StyleSheet, useColorScheme, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
   SafeAreaInsetsContext,
@@ -19,6 +19,7 @@ import {
   type AjoraThemeCustomization,
 } from "../providers/AjoraThemeProvider";
 import { AjoraChat, type AjoraChatProps } from "./chat/AjoraChat";
+import { WildcardToolCallRender } from "./chat/WildcardToolCallRender";
 import AjoraChatLoadingState from "./chat/AjoraChatLoadingState";
 
 export interface AjoraProps {
@@ -55,6 +56,11 @@ export interface AjoraProps {
   children?: React.ReactNode;
 }
 
+const FULL_SCREEN = ["top", "bottom"] as const;
+
+/** Shows what the agent does. Your own renderers in `provider` replace it. */
+const DEFAULT_TOOL_CALLS = [WildcardToolCallRender];
+
 /**
  * A complete chat that fills the space it is given, with everything it needs
  * around it. For more than one screen with a chat, use `AjoraProvider` and
@@ -82,6 +88,7 @@ export function Ajora({
     );
   }
 
+  const safeAreaEdges = chat?.safeAreaEdges ?? FULL_SCREEN;
   const systemScheme = useColorScheme();
   const isDark =
     (colorScheme === "system" ? systemScheme : colorScheme) === "dark";
@@ -108,8 +115,12 @@ export function Ajora({
     <GestureHandlerRootView style={styles.fill}>
       <WithSafeArea>
         <AjoraThemeProvider theme={theme} darkMode={isDark}>
+          {safeAreaEdges.includes("top") ? (
+            <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
+          ) : null}
           {isReady ? (
             <AjoraProvider
+              renderToolCalls={DEFAULT_TOOL_CALLS}
               {...provider}
               runtimeUrl={demo ? undefined : url}
               agents__unsafe_dev_only={demoAgents}
@@ -118,8 +129,8 @@ export function Ajora({
             >
               {children}
               <AjoraChat
-                safeAreaEdges={["top", "bottom"]}
                 {...chat}
+                safeAreaEdges={safeAreaEdges}
                 agentId={agentId}
                 threadId={threadId}
               />

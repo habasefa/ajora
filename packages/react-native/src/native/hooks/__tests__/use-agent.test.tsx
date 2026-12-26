@@ -28,6 +28,7 @@ describe("useAgent", () => {
   const fakeAgent = {
     agentId: "test-agent",
     messages: [],
+    pendingInterrupts: [],
     isRunning: false,
     subscribe: vi.fn((_handlers: any) => {
       return { unsubscribe: unsubscribeMock };

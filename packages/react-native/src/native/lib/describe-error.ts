@@ -16,7 +16,10 @@ export type DescribeError = (
   error: AjoraError,
 ) => AjoraErrorDescription | undefined;
 
-const LABEL_BY_KIND: Record<AjoraErrorKind, keyof AjoraChatLabels> = {
+const LABEL_BY_KIND: Record<
+  AjoraErrorKind,
+  keyof AjoraChatLabels & `error${string}`
+> = {
   network: "errorNetwork",
   timeout: "errorTimeout",
   interrupted: "errorInterrupted",

@@ -8,22 +8,13 @@ import {
   View,
 } from "react-native";
 import { AjoraIcon } from "../../lib/icons";
+import { readableName } from "../../lib/readable";
 import { defineToolCallRenderer } from "../../lib/define-tool-call-renderer";
 import {
   AjoraChatDefaultLabels,
   useAjoraChatConfiguration,
 } from "../../providers/AjoraChatConfigurationProvider";
 import { useAjoraTheme } from "../../providers/AjoraThemeProvider";
-
-/** `search_web` and `searchWeb` both become "Search web". */
-export function readableToolName(name: string): string {
-  const words = name
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/[_\-.\s]+/g, " ")
-    .trim()
-    .toLowerCase();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : name;
-}
 
 /** JSON is indented, everything else stays as it is. */
 function readableValue(value: unknown): string {
@@ -38,7 +29,25 @@ function readableValue(value: unknown): string {
   }
 }
 
-/** Shows tool calls that have no renderer of their own. */
+/** What a tool call cannot know from its own message. */
+export interface ToolCallPlace {
+  /** The agent is still working on this answer. */
+  isRunning: boolean;
+  /** Another one is directly above or below. */
+  hasPrevious: boolean;
+  hasNext: boolean;
+}
+
+export const ToolCallPlaceContext = React.createContext<ToolCallPlace>({
+  isRunning: true,
+  hasPrevious: false,
+  hasNext: false,
+});
+
+/**
+ * Shows tool calls that have no renderer of their own: one line for each, which
+ * opens to what went in and what came out.
+ */
 export const WildcardToolCallRender = defineToolCallRenderer({
   name: "*",
   render: function WildcardToolCall({ args, result, name, status }) {
@@ -46,59 +55,92 @@ export const WildcardToolCallRender = defineToolCallRenderer({
     const { colors } = useAjoraTheme();
     const labels =
       useAjoraChatConfiguration()?.labels ?? AjoraChatDefaultLabels;
+    const { isRunning, hasPrevious, hasNext } =
+      React.useContext(ToolCallPlaceContext);
 
     const isComplete = status === "complete";
     // How the library, and most servers, report a tool that failed.
     const isFailed =
       isComplete && typeof result === "string" && /^Error:/.test(result);
-    const title = readableToolName(name);
+    const isStopped = status === "inProgress" && !isRunning;
+    const title = labels.toolNames[name] ?? readableName(name);
     const state = isFailed
       ? labels.toolCallFailedLabel
       : isComplete
         ? labels.toolCallCompleteLabel
-        : labels.toolCallRunningLabel;
+        : isStopped
+          ? labels.toolCallStoppedLabel
+          : labels.toolCallRunningLabel;
+    const note = isFailed || isStopped ? state : undefined;
+    const line = { backgroundColor: colors.border };
 
     return (
-      <View style={[styles.card, { borderColor: colors.border }]}>
+      <View>
         <Pressable
           onPress={() => setIsExpanded((expanded) => !expanded)}
-          style={styles.header}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           accessibilityRole="button"
           accessibilityLabel={`${title}, ${state}`}
-          accessibilityState={{ expanded: isExpanded, busy: !isComplete }}
+          accessibilityState={{
+            expanded: isExpanded,
+            busy: !isComplete && !isStopped,
+          }}
         >
-          <View style={styles.status}>
-            {isComplete ? (
-              <AjoraIcon
-                name={isFailed ? "alert-circle-outline" : "checkmark"}
-                size={18}
-                color={isFailed ? colors.error : colors.textSecondary}
-              />
-            ) : (
-              <ActivityIndicator size="small" color={colors.textSecondary} />
-            )}
+          <View style={styles.rail}>
+            <View style={[styles.line, hasPrevious && line]} />
+            <View style={styles.icon}>
+              {isComplete || isStopped ? (
+                <AjoraIcon
+                  name={
+                    isFailed
+                      ? "alert-circle-outline"
+                      : isStopped
+                        ? "remove-circle-outline"
+                        : "checkmark"
+                  }
+                  size={18}
+                  color={isFailed ? colors.error : colors.textSecondary}
+                />
+              ) : (
+                <ActivityIndicator size="small" color={colors.textSecondary} />
+              )}
+            </View>
+            <View style={[styles.line, (hasNext || isExpanded) && line]} />
           </View>
-          <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+          <Text
+            style={[styles.name, { color: colors.textSecondary }]}
+            numberOfLines={2}
+          >
             {title}
           </Text>
-          {isFailed ? (
-            <Text style={[styles.failed, { color: colors.error }]}>
-              {state}
+          {note ? (
+            <Text
+              style={[
+                styles.note,
+                { color: isFailed ? colors.error : colors.textSecondary },
+              ]}
+            >
+              {note}
             </Text>
           ) : null}
           <AjoraIcon
             name={isExpanded ? "chevron-up" : "chevron-down"}
-            size={16}
+            size={14}
             color={colors.textSecondary}
           />
         </Pressable>
 
         {isExpanded ? (
-          <View style={[styles.content, { borderTopColor: colors.border }]}>
-            <Section title={labels.toolCallArgumentsLabel} value={args} />
-            {result !== undefined ? (
-              <Section title={labels.toolCallResultLabel} value={result} />
-            ) : null}
+          <View style={styles.details}>
+            <View style={styles.rail}>
+              <View style={[styles.line, line]} />
+            </View>
+            <View style={styles.sections}>
+              <Section title={labels.toolCallArgumentsLabel} value={args} />
+              {result !== undefined ? (
+                <Section title={labels.toolCallResultLabel} value={result} />
+              ) : null}
+            </View>
           </View>
         ) : null}
       </View>
@@ -127,34 +169,47 @@ function Section({ title, value }: { title: string; value: unknown }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginVertical: 6,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-  },
-  header: {
+  row: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 44,
-    paddingHorizontal: 12,
+    minHeight: 40,
     gap: 10,
   },
-  status: {
-    width: 20,
+  pressed: {
+    opacity: 0.6,
+  },
+  /** The line that connects the calls runs through the icons. */
+  rail: {
+    alignSelf: "stretch",
     alignItems: "center",
+    width: 20,
+  },
+  line: {
+    flex: 1,
+    width: 1,
+  },
+  icon: {
+    height: 22,
+    justifyContent: "center",
   },
   name: {
+    flexShrink: 1,
+    paddingVertical: 8,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  note: {
+    fontSize: 14,
+  },
+  details: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  sections: {
     flex: 1,
-    fontSize: 14,
-  },
-  failed: {
-    fontSize: 14,
-  },
-  content: {
-    padding: 12,
     gap: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 2,
+    paddingBottom: 12,
   },
   section: {
     gap: 6,
@@ -169,6 +224,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }),
+    // Code, also in a right-to-left language.
+    writingDirection: "ltr",
   },
 });
 

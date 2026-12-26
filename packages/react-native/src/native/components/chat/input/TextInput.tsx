@@ -112,7 +112,6 @@ export const AjoraChatTextInput = forwardRef<RNTextInput, AjoraChatTextInputProp
           accessibilityLabel={
             Platform.OS === "ios" && !value ? undefined : placeholder
           }
-          accessibilityHint="Enter your message here"
           {...props}
           {...textInputProps}
         />

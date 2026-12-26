@@ -389,6 +389,7 @@ export function AjoraChatAssistantMessage({
   const boundToolCallsView = renderSlot(toolCallsView, AjoraChatToolCallsView, {
     message,
     messages,
+    isRunning,
   });
 
   // Persisted chain-of-thought attached to the assistant message — rendered

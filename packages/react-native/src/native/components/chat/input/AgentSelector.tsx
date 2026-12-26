@@ -52,8 +52,7 @@ export const AgentSelector: React.FC<AgentSelectorProps> = ({
         ]}
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={`Agent type: ${selectedOption?.label}`}
-        accessibilityHint="Tap to change agent type"
+        accessibilityLabel={selectedOption?.label}
       >
         {selectedOption?.icon && (
           <Ionicons

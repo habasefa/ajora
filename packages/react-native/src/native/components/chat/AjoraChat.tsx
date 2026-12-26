@@ -3,6 +3,10 @@ import { useAgentMessages } from "../../hooks/use-agent-messages";
 import { useDraft } from "../../hooks/use-draft";
 import { useAjoraHaptics } from "../../hooks/use-haptics";
 import { useIsReconnecting } from "../../hooks/use-is-reconnecting";
+import {
+  InterruptsContext,
+  useAgentInterrupts,
+} from "../../hooks/use-interrupts";
 import { useHistory } from "../../hooks/use-history";
 import { useSuggestions } from "../../hooks/use-suggestions";
 import { AjoraChatView, AjoraChatViewProps } from "./AjoraChatView";
@@ -29,6 +33,7 @@ import type { AjoraCoreReact } from "../../lib/react-core";
 import {
   mediaPart,
   type AbstractAgent,
+  type ResumeEntry,
   type UserMessage,
 } from "../../../ag-ui";
 import { renderSlot, SlotValue } from "../../lib/slots";
@@ -144,9 +149,10 @@ interface ChatFailure {
    * - `resume`: the connection broke, but the server may have finished the
    *   answer. Fetch it, and ask again only if there is none.
    * - `draft`: the message is back in the composer, so Send is the only retry.
+   * - `ask`: the question of the agent is open again, so answering is the retry.
    * - `regenerate`: the earlier answer is back. Regenerate this message again.
    */
-  recovery: "run" | "resume" | "draft" | { regenerate: string };
+  recovery: "run" | "resume" | "draft" | "ask" | { regenerate: string };
 }
 
 /**
@@ -499,7 +505,10 @@ function AjoraChatInner({
 
   const runCurrentAgent = useCallback(
     /** @param onNotStarted The runtime never took the request. */
-    (onNotStarted?: () => ChatFailure["recovery"] | undefined) => {
+    (
+      onNotStarted?: () => ChatFailure["recovery"] | undefined,
+      resume?: ResumeEntry[],
+    ) => {
       let hasStarted = false;
       const start = async () => {
         const { unsubscribe } = agent.subscribe({
@@ -509,7 +518,7 @@ function AjoraChatInner({
           },
         });
         try {
-          await ajora.runAgent({ agent, modelId: resolvedModelId });
+          await ajora.runAgent({ agent, modelId: resolvedModelId, resume });
         } finally {
           unsubscribe();
         }
@@ -534,7 +543,15 @@ function AjoraChatInner({
   const activeThreadIdRef = useRef(resolvedThreadId);
   activeThreadIdRef.current = resolvedThreadId;
 
-  const onSubmitInput = useCallback(
+  // Gate the stop button on user-initiated sends only. `agent.isRunning`
+  // also flips true during `connectAgent`'s thread-attach stream, which is
+  // not something the user should be able to "stop" from the input.
+  // An app that starts a run itself declares it with `inputProps.isRunning`.
+  const isResponding = isSending || providedInputProps?.isRunning === true;
+  // Both need a composer whose text is kept here.
+  const canQueue = !consumerControlsInput;
+
+  const sendMessage = useCallback(
     async (
       value: string,
       attachments?: FileAttachment[],
@@ -585,6 +602,18 @@ function AjoraChatInner({
     ],
   );
 
+  const onSubmitInput = useCallback(
+    async (
+      text: string,
+      attachments: FileAttachment[] = [],
+      restore?: () => boolean,
+    ) => {
+      if (canQueue && isResponding) drafts.enqueue(slot, { text, attachments });
+      else await sendMessage(text, attachments, restore);
+    },
+    [canQueue, drafts, isResponding, sendMessage, slot],
+  );
+
   const handleSelectSuggestion = useCallback(
     async (suggestion: Suggestion) => {
       clearFailure();
@@ -599,7 +628,37 @@ function AjoraChatInner({
     [agent, clearFailure, runCurrentAgent],
   );
 
+  const answerInterrupts = useCallback(
+    (answers: ResumeEntry[]) => {
+      clearFailure();
+      return runCurrentAgent(
+        // The server may have closed it, and then the user can only go on.
+        () => (agent.pendingInterrupts.length > 0 ? "ask" : undefined),
+        answers,
+      );
+    },
+    [agent, clearFailure, runCurrentAgent],
+  );
+  const interrupts = useAgentInterrupts(resolvedAgentId, answerInterrupts);
+
+  // Send what was written meanwhile. After a failure, or when the user leaves,
+  // it goes back to the composer: the answer it was meant to follow is missing.
+  const hasQueue = !!draft.queued;
+  const isWaiting = interrupts.interrupts.length > 0;
+  useEffect(() => {
+    if (!hasQueue || isResponding || isWaiting) return;
+    if (failure) drafts.unqueue(slot);
+    else {
+      const next = drafts.dequeue(slot);
+      if (next) {
+        void sendMessage(next.text, next.attachments, () => true);
+      }
+    }
+  }, [drafts, failure, hasQueue, isResponding, isWaiting, sendMessage, slot]);
+  useEffect(() => () => drafts.unqueue(slot), [drafts, slot]);
+
   const stopCurrentRun = useCallback(() => {
+    drafts.unqueue(slotRef.current);
     pendingRunsRef.current.clear();
     try {
       ajora.stopAgent({ agent });
@@ -611,7 +670,7 @@ function AjoraChatInner({
         console.error("AjoraChat: abortRun fallback failed", abortError);
       }
     }
-  }, [agent, ajora]);
+  }, [agent, ajora, drafts]);
 
   const handleRegenerate = useCallback(
     async (messageToRegenerate: { id: string }) => {
@@ -644,6 +703,59 @@ function AjoraChatInner({
       });
     },
     [agent, clearFailure, runCurrentAgent],
+  );
+
+  const [edit, setEdit] = useState<EditedMessage | null>(null);
+  const cancelEdit = useCallback(() => setEdit(null), []);
+  const setEditText = useCallback(
+    (text: string) => setEdit((current) => current && { ...current, text }),
+    [],
+  );
+  const setEditAttachments = useCallback(
+    (attachments: FileAttachment[]) =>
+      setEdit((current) => current && { ...current, attachments }),
+    [],
+  );
+  useEffect(() => cancelEdit, [cancelEdit, resolvedThreadId]);
+
+  const handleEditMessage = useCallback((message: UserMessage) => {
+    setEdit({
+      id: message.id,
+      text: toPlainMentions(getUserMessageText(message.content)),
+      attachments: [],
+    });
+  }, []);
+
+  /** The conversation goes on from the edited message, without the old rest. */
+  const submitEdit = useCallback(
+    async (edited: EditedMessage, text: string, added: FileAttachment[]) => {
+      const earlierMessages = [...agent.messages];
+      const index = earlierMessages.findIndex(({ id }) => id === edited.id);
+      const original = earlierMessages[index];
+      setEdit(null);
+      if (original?.role !== "user") {
+        await onSubmitInput(text, added);
+        return;
+      }
+      clearFailure();
+      const { threadId } = agent;
+      agent.setMessages([
+        ...earlierMessages.slice(0, index),
+        { ...original, content: editContent(original.content, text, added) },
+      ]);
+      await runCurrentAgent(() => {
+        if (
+          agent.threadId !== threadId ||
+          agent.messages.at(-1)?.id !== edited.id
+        ) {
+          return undefined;
+        }
+        agent.setMessages(earlierMessages);
+        setEdit({ ...edited, text, attachments: added });
+        return "draft";
+      });
+    },
+    [agent, clearFailure, onSubmitInput, runCurrentAgent],
   );
 
   const recovery = failure?.recovery;
@@ -701,15 +813,10 @@ function AjoraChatInner({
   const handleCopyMessage = useCallback(async (message: UserMessage) => {
     const text = toPlainMentions(getUserMessageText(message.content));
     if (text) await Clipboard.setStringAsync(text);
-    userMessageSheetRef.current?.dismiss();
   }, []);
-
-  const handleActionRegenerate = useCallback(
-    (message: UserMessage) => {
-      handleRegenerate(message);
-      userMessageSheetRef.current?.dismiss();
-    },
-    [handleRegenerate],
+  const closeUserMessageSheet = useCallback(
+    () => userMessageSheetRef.current?.dismiss(),
+    [],
   );
 
   const mergedProps = merge(
@@ -740,7 +847,9 @@ function AjoraChatInner({
       isDraftRestored: failure?.recovery === "draft",
       isAnswerRestored: typeof failure?.recovery === "object",
       onRetryError:
-        failure?.recovery === "draft" ? undefined : handleRetryError,
+        failure?.recovery === "draft" || failure?.recovery === "ask"
+          ? undefined
+          : handleRetryError,
     },
     {
       ...restProps,
@@ -754,11 +863,6 @@ function AjoraChatInner({
 
   const providedStopHandler = providedInputProps?.onStop;
   const hasMessages = messages.length > 0;
-  // Gate the stop button on user-initiated sends only. `agent.isRunning`
-  // also flips true during `connectAgent`'s thread-attach stream, which is
-  // not something the user should be able to "stop" from the input.
-  // An app that starts a run itself declares it with `inputProps.isRunning`.
-  const isResponding = isSending || providedInputProps?.isRunning === true;
   const shouldAllowStop = isResponding && hasMessages;
   const { impactLight } = useAjoraHaptics();
   useEffect(() => {
@@ -771,19 +875,39 @@ function AjoraChatInner({
 
   const finalInputProps = {
     ...providedInputProps,
-    onSubmitMessage: onSubmitInput,
+    onSubmitMessage: edit
+      ? (text: string, added: FileAttachment[] = []) =>
+          submitEdit(edit, text, added)
+      : onSubmitInput,
     onStop: effectiveStopHandler,
     isRunning: isResponding,
     ...(consumerControlsInput
       ? {}
       : {
-          value: draft.text,
-          onChange: setText,
-          attachmentDraft: {
-            key: `${slot} ${draft.revision}`,
-            attachments: draft.attachments,
-            onChange: setAttachments,
-          },
+          ...(edit
+            ? {
+                value: edit.text,
+                onChange: setEditText,
+                attachmentDraft: {
+                  key: `edit ${edit.id}`,
+                  attachments: edit.attachments,
+                  onChange: setEditAttachments,
+                },
+                onCancelEdit: cancelEdit,
+              }
+            : {
+                value: draft.text,
+                onChange: setText,
+                attachmentDraft: {
+                  key: `${slot} ${draft.revision}`,
+                  attachments: draft.attachments,
+                  onChange: setAttachments,
+                },
+                canQueue,
+              }),
+          queuedMessages: draft.queued,
+          onEditQueuedMessage: (id: string) => drafts.unqueue(slot, id),
+          onRemoveQueuedMessage: (id: string) => void drafts.dequeue(slot, id),
         }),
   } as Partial<AjoraChatInputProps> & {
     onSubmitMessage: NonNullable<AjoraChatInputProps["onSubmitMessage"]>;
@@ -817,15 +941,50 @@ function AjoraChatInner({
           <UserMessageActionSheet
             ref={userMessageSheetRef}
             message={selectedUserMessage}
-            onRegenerate={handleActionRegenerate}
+            onRegenerate={isResponding ? undefined : handleRegenerate}
+            onEdit={
+              isResponding || consumerControlsInput
+                ? undefined
+                : handleEditMessage
+            }
             onCopy={handleCopyMessage}
+            onClose={closeUserMessageSheet}
           />
         }
       >
-        {RenderedChatView}
+        <InterruptsContext.Provider value={interrupts}>
+          {RenderedChatView}
+        </InterruptsContext.Provider>
       </ChatSheetProvider>
     </AjoraChatConfigurationProvider>
   );
+}
+
+interface EditedMessage {
+  id: string;
+  text: string;
+  /** Added while editing. Those of the message itself stay. */
+  attachments: FileAttachment[];
+}
+
+/** The same message with another text. */
+function editContent(
+  content: UserMessageContent,
+  text: string,
+  added: FileAttachment[],
+): UserMessageContent {
+  const edited = buildUserMessageContent(text, added);
+  if (typeof content === "string") return edited;
+  const attachments = content.filter(({ type }) => type !== "text");
+  if (attachments.length === 0) return edited;
+  return [
+    ...(typeof edited === "string"
+      ? edited
+        ? [{ type: "text" as const, text: edited }]
+        : []
+      : edited),
+    ...attachments,
+  ];
 }
 
 interface ConnectionResult {

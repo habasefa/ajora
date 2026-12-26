@@ -17,7 +17,10 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import AjoraChatView, { AjoraChatViewProps } from "./AjoraChatView";
 import { AjoraModalHeader } from "./AjoraModalHeader";
 import { renderSlot, SlotValue } from "../../lib/slots";
-import { useAjoraChatConfiguration } from "../../providers/AjoraChatConfigurationProvider";
+import {
+  AjoraChatDefaultLabels,
+  useAjoraChatConfiguration,
+} from "../../providers/AjoraChatConfigurationProvider";
 import { useAjoraTheme } from "../../providers/AjoraThemeProvider";
 
 // ============================================================================
@@ -49,6 +52,7 @@ export function CollapsedInputBar({
   placeholder?: string;
   onPress: () => void;
 }) {
+  const labels = useAjoraChatConfiguration()?.labels ?? AjoraChatDefaultLabels;
   const theme = useAjoraTheme();
 
   return (
@@ -56,8 +60,7 @@ export function CollapsedInputBar({
       onPress={onPress}
       style={styles.collapsedBar}
       accessibilityRole="button"
-      accessibilityLabel={placeholder ?? "Ask a question..."}
-      accessibilityHint="Tap to open chat"
+      accessibilityLabel={placeholder ?? labels.chatInputPlaceholder}
     >
       <View
         style={[

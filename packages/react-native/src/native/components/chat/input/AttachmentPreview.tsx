@@ -109,7 +109,7 @@ export const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
                   size="small"
                   // On the dark scrim, whatever the theme.
                   color="#FFFFFF"
-                  accessibilityLabel="Uploading attachment"
+                  accessibilityLabel={labels.attachmentUploadingLabel}
                 />
                 {attachment.uploadProgress !== undefined && (
                   <Text
@@ -173,7 +173,7 @@ export const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
               },
               pressed && { opacity: 0.7, transform: [{ scale: 0.9 }] },
             ]}
-            accessibilityLabel="Remove attachment"
+            accessibilityLabel={labels.attachmentRemoveLabel}
             accessibilityRole="button"
             hitSlop={11}
           >

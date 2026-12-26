@@ -18,6 +18,10 @@ import {
 import Ionicons, {
   type IoniconsIconName,
 } from "@react-native-vector-icons/ionicons/static";
+import {
+  AjoraChatDefaultLabels,
+  useAjoraChatConfiguration,
+} from "../../providers/AjoraChatConfigurationProvider";
 import { useAjoraTheme } from "../../providers/AjoraThemeProvider";
 
 // ============================================================================
@@ -135,7 +139,7 @@ export const AgentPickerSheet = forwardRef<
     onSelect,
     onClose,
     agents,
-    title = "Select Agent",
+    title: customTitle,
     testID = "agent-picker-sheet",
     icons: customIcons,
     containerStyle,
@@ -157,6 +161,8 @@ export const AgentPickerSheet = forwardRef<
   // Theme - Priority: colorOverrides > global theme (user custom > default)
   // ========================================================================
 
+  const labels = useAjoraChatConfiguration()?.labels ?? AjoraChatDefaultLabels;
+  const title = customTitle ?? labels.agentSheetTitle;
   const theme = useAjoraTheme();
 
   const colors = useMemo(
@@ -378,7 +384,7 @@ export const AgentPickerSheet = forwardRef<
             />
           )}
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-            No agents available
+            {labels.agentSheetEmpty}
           </Text>
         </View>
       </BottomSheetModal>

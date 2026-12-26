@@ -45,6 +45,7 @@ import { ModelsSheet, type ModelOption } from "../sheets/ModelsSheet";
 import { ComposerFooterContext } from "./chat-layout";
 import { AgentSelector } from "./input/AgentSelector";
 import { AttachmentPreview } from "./input/AttachmentPreview";
+import { ComposerBanner } from "./input/ComposerBanner";
 import { ComposerNotice, describeRejections } from "./input/ComposerNotice";
 import {
   AjoraChatIconButton,
@@ -95,6 +96,11 @@ const AjoraChatInputComponent = forwardRef<
     disclaimerPlacement = "input",
     onSubmitMessage,
     onStop,
+    canQueue = false,
+    queuedMessages = [],
+    onEditQueuedMessage,
+    onRemoveQueuedMessage,
+    onCancelEdit,
     isRunning = false,
     onStartTranscribe,
     value,
@@ -291,9 +297,14 @@ const AjoraChatInputComponent = forwardRef<
 
   useEffect(() => {
     if (isRunning) {
-      AccessibilityInfo.announceForAccessibility("Processing message");
+      AccessibilityInfo.announceForAccessibility(labels.answeringAnnouncement);
     }
-  }, [isRunning]);
+  }, [isRunning, labels.answeringAnnouncement]);
+
+  const isEditing = !!onCancelEdit;
+  useEffect(() => {
+    if (isEditing) inputRef.current?.focus();
+  }, [isEditing]);
 
   // ========================================================================
   // Imperative Handle
@@ -387,11 +398,10 @@ const AjoraChatInputComponent = forwardRef<
 
   const handleSubmitEditing = useCallback(
     (_event: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => {
-      // The next message can be written while the answer arrives, but Return must
-      // not stop it.
-      if (!isProcessing) handleSend();
+      // The next message can be written while the answer arrives.
+      if (!isProcessing || canQueue) handleSend();
     },
-    [isProcessing, handleSend],
+    [canQueue, isProcessing, handleSend],
   );
 
   // ========================================================================
@@ -560,7 +570,7 @@ const AjoraChatInputComponent = forwardRef<
         color={colors.iconDefault}
         activeColor={colors.iconActive}
         testID={`${testID}-add-button`}
-        accessibilityLabel="Add attachment"
+        accessibilityLabel={labels.chatInputToolbarAddButtonLabel}
       >
         {customIcon(icons?.attachment, ICON_SIZE, colors.iconDefault)}
       </AjoraChatIconButton>
@@ -574,7 +584,7 @@ const AjoraChatInputComponent = forwardRef<
       color={colors.iconDefault}
       activeColor={colors.iconActive}
       testID={`${testID}-settings-button`}
-      accessibilityLabel="Settings"
+      accessibilityLabel={labels.chatInputSettingsLabel}
     >
       {customIcon(icons?.settings, ICON_SIZE, colors.iconDefault)}
     </AjoraChatIconButton>
@@ -590,15 +600,18 @@ const AjoraChatInputComponent = forwardRef<
       ]}
       testID={`${testID}-agent-selector`}
       accessibilityRole="button"
-      accessibilityLabel={`Selected model: ${selectedModel?.name ?? "Select model"}`}
-      accessibilityHint="Tap to select AI model"
+      accessibilityLabel={
+        selectedModel
+          ? `${labels.chatInputModelLabel}: ${selectedModel.name}`
+          : labels.chatInputModelLabel
+      }
     >
       {customIcon(icons?.model, 14, colors.iconActive)}
       <Text
         style={[styles.agentSelectorText, { color: colors.iconDefault }]}
         numberOfLines={1}
       >
-        {truncateModelName(selectedModel?.name ?? "Select Model")}
+        {truncateModelName(selectedModel?.name ?? labels.chatInputModelLabel)}
       </Text>
       <Ionicons name="chevron-down" size={14} color={colors.iconDefault} />
     </Pressable>
@@ -613,7 +626,7 @@ const AjoraChatInputComponent = forwardRef<
       activeColor={colors.iconActive}
       style={[styles.circleButton, { backgroundColor: colors.secondary }]}
       testID={`${testID}-mic-button`}
-      accessibilityLabel="Voice input"
+      accessibilityLabel={labels.chatInputToolbarStartTranscribeButtonLabel}
     >
       {customIcon(icons?.microphone, ICON_SIZE, colors.iconDefault)}
     </AjoraChatIconButton>
@@ -632,7 +645,7 @@ const AjoraChatInputComponent = forwardRef<
       ]}
       testID={`${testID}-send-button`}
       accessibilityRole="button"
-      accessibilityLabel="Send message"
+      accessibilityLabel={labels.sendButtonLabel}
       accessibilityState={{ disabled: !canSend }}
     >
       {customIcon(icons?.send, 20, sendIconColor) ?? (
@@ -653,7 +666,7 @@ const AjoraChatInputComponent = forwardRef<
       ]}
       testID={`${testID}-stop-button`}
       accessibilityRole="button"
-      accessibilityLabel="Stop processing"
+      accessibilityLabel={labels.stopButtonLabel}
       accessibilityState={{ disabled: !canStop }}
     >
       {customIcon(icons?.stop, 14, colors.background) ?? (
@@ -709,9 +722,32 @@ const AjoraChatInputComponent = forwardRef<
       <View
         style={computedStyles.container}
         testID={testID}
-        accessibilityRole="none"
-        accessibilityLabel="Chat input area"
       >
+        {onCancelEdit ? (
+          <ComposerBanner
+            icon="pencil-outline"
+            label={labels.editingMessageLabel}
+            onDismiss={onCancelEdit}
+            dismissLabel={labels.cancelLabel}
+          />
+        ) : (
+          queuedMessages.map(({ id, text }) => (
+            <ComposerBanner
+              key={id}
+              icon="time-outline"
+              label={labels.queuedMessageLabel}
+              text={text}
+              action={
+                onEditQueuedMessage && {
+                  label: labels.queuedMessageEditLabel,
+                  onPress: () => onEditQueuedMessage(id),
+                }
+              }
+              onDismiss={() => onRemoveQueuedMessage?.(id)}
+              dismissLabel={labels.queuedMessageRemoveLabel}
+            />
+          ))
+        )}
         {notice ? (
           <ComposerNotice
             text={notice.text}
@@ -774,7 +810,10 @@ const AjoraChatInputComponent = forwardRef<
 
             {/* Right Side: Action Buttons */}
             <View style={computedStyles.actionsContainer}>
-              {isProcessing ? stopButtonElement : sendButtonElement}
+              {isProcessing ? stopButtonElement : null}
+              {!isProcessing || (canQueue && canSend)
+                ? sendButtonElement
+                : null}
             </View>
           </View>
         </Animated.View>
@@ -887,7 +926,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   bottomRowCompact: {
-    marginLeft: 8,
+    marginStart: 8,
   },
   // Hidden instead of removed: custom buttons may hold state. Not with
   // `display: "none"`, which React Native 0.81 crashes on when it lays out the
@@ -911,7 +950,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     flexGrow: 1,
     minWidth: 0,
-    marginRight: 8,
+    marginEnd: 8,
   },
   actionsContainer: {
     flexDirection: "row",

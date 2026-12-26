@@ -86,7 +86,8 @@ async function copyRun(
     );
   }
   // A message keeps its first place. Only what the server generated may
-  // replace what is there.
+  // replace what is there, and the question that was answered: the user may
+  // have edited it.
   await client.query(
     `INSERT INTO ${tables.messages} AS m
          (thread_id, position, message_id, generated, message)
@@ -96,10 +97,10 @@ async function copyRun(
               (SELECT COALESCE(MAX(position), 0) AS position
                  FROM ${tables.messages} WHERE thread_id = $1) AS last
        ON CONFLICT (thread_id, message_id) DO UPDATE
-         SET message = EXCLUDED.message, generated = true
-         WHERE EXCLUDED.generated
-           AND EXCLUDED.message->>'role' IN ('assistant', 'tool')`,
-    [threadId, toJson(collectMessages([run]))],
+         SET message = EXCLUDED.message, generated = EXCLUDED.generated
+         WHERE EXCLUDED.message_id = $3::text OR (EXCLUDED.generated
+           AND EXCLUDED.message->>'role' IN ('assistant', 'tool'))`,
+    [threadId, toJson(collectMessages([run])), question ?? null],
   );
 }
 

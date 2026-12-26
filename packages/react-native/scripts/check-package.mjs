@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
 
-const MAX_PACKED_KB = 400;
+// Both the sources, for Metro, and the compiled files.
+const MAX_PACKED_KB = 450;
 
 const manifest = JSON.parse(readFileSync("package.json", "utf8"));
 const [tarball] = JSON.parse(

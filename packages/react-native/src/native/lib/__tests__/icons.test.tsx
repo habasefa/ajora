@@ -60,7 +60,7 @@ it("turns arrows around in right-to-left languages, and nothing else", () => {
   direction.isRTL = false;
 
   const mirrored = screen.getAllByTitle(/scaleX":-1/);
-  expect(mirrored.map((icon) => icon.textContent)).toEqual([
+  expect(mirrored.map((icon: any) => icon.textContent)).toEqual([
     "ionicons:chevron-forward",
   ]);
 });

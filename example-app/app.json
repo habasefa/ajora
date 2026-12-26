@@ -4,7 +4,14 @@
     "slug": "example-app",
     "version": "1.0.0",
     "scheme": "example-app",
-    "plugins": ["@react-native-vector-icons/ionicons"],
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "@react-native-vector-icons/ionicons",
+      [
+        "expo-audio",
+        { "microphonePermission": "Speak your messages instead of typing them." }
+      ]
+    ],
     "android": {
       "package": "com.hab_asefa.exampleapp"
     },

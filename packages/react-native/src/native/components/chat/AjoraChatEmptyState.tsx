@@ -331,7 +331,7 @@ export namespace AjoraChatEmptyState {
   }) => {
     const resolvedIcon = icon ?? suggestion.icon ?? DEFAULT_SUGGESTION_ICON;
     const title = suggestion.title || suggestion.message;
-    const description = suggestion.title ? suggestion.message : null;
+    const description = title === suggestion.message ? null : suggestion.message;
 
     return (
       <Pressable

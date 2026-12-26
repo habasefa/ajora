@@ -1,247 +1,220 @@
 # Getting started
 
-This guide takes an empty React Native or Expo application to a working Ajora
-chat screen. Ajora renders the mobile interface; your application must also
-provide the URL of the server that runs your agents.
+A working chat in an Expo app takes three commands. It needs no server, model or
+key: answers come from a script on the phone until you connect your own agent.
 
-## Prerequisites
+You need Node.js 20 or newer and Expo SDK 54 or newer (React Native 0.81+). Every
+change is tested on SDK 54, and releases on the latest one too.
 
-- Node.js 18 or newer.
-- An Expo SDK 54 project or a bare React Native 0.81+ project.
-- A server that runs your agent: [`@ajora/server`](../packages/server/README.md),
-  a CopilotKit-compatible runtime, or another service implementing the AG-UI
-  protocol used by Ajora.
-- A device or simulator that can reach that runtime.
+## 1. Add Ajora
 
-The repository is tested against Expo SDK 54, React Native 0.81, and React 19.
-Older combinations may work when peer constraints allow them, but treat them
-as untested.
-
-## 1. Install Ajora and peer dependencies
-
-Install the package:
+In the folder of your app:
 
 ```bash
-npm install @ajora/react-native
+npx expo install @ajora/react-native
+npx ajora init
+npx expo run:android # or run:ios
 ```
 
-Expo projects should use `expo install` so native packages match the project's
-SDK:
+`init` installs the packages that Ajora is built on, adds the icon font and dark
+mode to `app.json`, and creates a screen: the route `/assistant` with Expo Router,
+else `AssistantScreen.tsx`. It changes nothing that is there already, and you can
+run it again.
 
-```bash
-npx expo install \
-  expo react-native-reanimated react-native-worklets \
-  react-native-keyboard-controller \
-  react-native-gesture-handler react-native-safe-area-context \
-  @gorhom/bottom-sheet @shopify/flash-list \
-  expo-clipboard expo-document-picker expo-file-system expo-image-picker
-```
+Ajora has native code, so it does not run in Expo Go. `run:android` and `run:ios`
+make a development build.
 
-Install the icon family that the components use:
+The screen is short:
 
-```bash
-npm install @react-native-vector-icons/ionicons
-```
+```tsx
+import { Ajora } from "@ajora/react-native";
 
-Do not mix React Native versions inside one app. Run `npx expo install
---check` or `npx expo-doctor` after installation.
-
-### Optional packages
-
-`react-native-streamdown` and `react-native-enriched-markdown` are optional
-rich-content integrations. Without `react-native-enriched-markdown`, messages
-show as plain text; links are not tappable.
-Expo Haptics is also optional; Ajora enables haptics only when explicitly
-requested through provider preferences.
-To keep [drafts](core-concepts.md) when the app is closed, install a storage such
-as `@react-native-async-storage/async-storage` and pass it to the provider.
-
-If your application imports Zod to define frontend tool schemas, install it as
-a direct application dependency:
-
-```bash
-npm install zod
-```
-
-## 2. Register Expo config plugins
-
-The scoped vector-icon packages use Expo config plugins. Your `app.json` or
-`app.config.js` should include each registered family:
-
-```json
-{
-  "expo": {
-    "plugins": ["@react-native-vector-icons/ionicons"]
-  }
+export default function AssistantScreen() {
+  return <Ajora demo />;
 }
 ```
 
-Then regenerate native projects when using a development build:
+`Ajora` fills the space it gets and brings everything around the chat: gestures,
+safe area, keyboard, theme and connection.
+
+## 2. Connect a server
+
+No server yet? This creates a small one in `ajora-server/`, which repeats what you
+write:
 
 ```bash
-npx expo prebuild
-npx expo run:ios
-# or
-npx expo run:android
+npx ajora init --server
+cd ajora-server && npm install && npm run dev
 ```
 
-Use a development build when any custom native module is unavailable in Expo
-Go. Re-run `prebuild` after changing plugins or native configuration.
+Then give the app its address, as your phone sees it:
 
-## 3. Configure Reanimated
-
-Expo projects need no Babel changes: `babel-preset-expo` adds the right plugin
-for the installed Reanimated version. Do not add it a second time.
-
-In a bare React Native project, add the plugin last in `babel.config.js`. It is
-`react-native-worklets/plugin` for Reanimated 4 and
-`react-native-reanimated/plugin` for Reanimated 3; never add both:
-
-```js
-module.exports = {
-  presets: ["module:@react-native/babel-preset"],
-  plugins: ["react-native-worklets/plugin"],
-};
+```bash
+npx ajora init --url http://192.168.1.20:3000/api/ajora
 ```
 
-## 4. Put the app inside the required roots
+| Where the app runs | Address of your computer               |
+| ------------------ | -------------------------------------- |
+| iOS Simulator      | `localhost`                            |
+| Android emulator   | `10.0.2.2`                             |
+| Phone              | its address in your network, or tunnel |
 
-Three layers are important:
-
-1. `GestureHandlerRootView` from `react-native-gesture-handler` must fill the
-   screen.
-2. `SafeAreaProvider` should wrap the app so safe-area insets are available.
-3. `AjoraProvider` must wrap every Ajora component and hook.
+And use it instead of `demo`:
 
 ```tsx
+import { Ajora } from "@ajora/react-native";
+
+export default function AssistantScreen() {
+  return <Ajora url={process.env.EXPO_PUBLIC_AJORA_URL} />;
+}
+```
+
+To run your own agent there, see [`@ajora/server`](../packages/server/README.md).
+Any other server for AG-UI or CopilotKit works too.
+
+## 3. Sign users in
+
+The server has to know who is asking, because a chat belongs to the user who
+started it. Give Ajora the token of the user who is signed in to your app:
+
+```tsx
+import { Ajora } from "@ajora/react-native";
+import { useSession } from "./session";
+
+export default function AssistantScreen() {
+  const { user, getAccessToken } = useSession();
+  return (
+    <Ajora
+      key={user.id}
+      url={process.env.EXPO_PUBLIC_AJORA_URL}
+      getToken={getAccessToken}
+    />
+  );
+}
+```
+
+`getToken` is called when the chat opens, when the app comes back to the
+foreground, and when the server refuses a token. It may return a promise. With the
+`key`, the next user on this phone starts with an empty chat.
+
+Never put the key of a model provider into the app: everything in
+`EXPO_PUBLIC_…`, and in the app itself, can be read by its users. Keys belong on
+the server.
+
+## 4. Check it
+
+```bash
+npx ajora doctor
+```
+
+It looks for missing or doubled packages, wrong versions, forgotten configuration
+and a server that does not answer, and says how to fix each. With `--chat` it also
+sends a message and checks that the answer arrives word by word. `--json` is for
+scripts and coding agents.
+
+## Options worth knowing
+
+```tsx
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Ajora } from "@ajora/react-native";
+
+export default function AssistantScreen() {
+  return (
+    <Ajora
+      url={process.env.EXPO_PUBLIC_AJORA_URL}
+      theme={{ colors: { primary: "#1F6F54" } }}
+      provider={{ storage: AsyncStorage }}
+      chat={{
+        labels: { chatEmptyStateTitle: "What are we cooking?" },
+        starterSuggestions: [
+          { title: "Something quick", message: "Dinner in 15 minutes?" },
+        ],
+      }}
+    />
+  );
+}
+```
+
+`provider` takes everything that `AjoraProvider` accepts, and `chat` everything
+that `AjoraChat` accepts. With `storage`, [drafts](core-concepts.md) survive
+closing the app.
+
+| Package                                     | Adds                                         |
+| ------------------------------------------- | -------------------------------------------- |
+| `react-native-enriched-markdown`            | Formatted answers. `init` installs it.       |
+| `expo-audio`                                | [Voice input](voice.md)                      |
+| `expo-haptics`                              | Vibration, with `preferences`                |
+| `@react-native-async-storage/async-storage` | A `storage` for drafts                       |
+| `zod`                                       | Schemas for [your tools](hooks-and-tools.md) |
+
+## More than one chat screen
+
+`Ajora` is made of parts that you can place yourself, for example to share the
+connection between screens or to show the chat as a
+[popup or sheet](chat-ui.md):
+
+```tsx
+import {
+  AjoraChat,
+  AjoraProvider,
+  AjoraThemeProvider,
+} from "@ajora/react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { AjoraProvider, AjoraThemeProvider } from "@ajora/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
-export default function Root() {
-  const runtimeUrl = process.env.EXPO_PUBLIC_RUNTIME_URL;
-
-  if (!runtimeUrl) {
-    throw new Error("EXPO_PUBLIC_RUNTIME_URL is required");
-  }
-
+export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <AjoraProvider runtimeUrl={runtimeUrl}>
-          <AjoraThemeProvider>
-            <SafeAreaView style={{ flex: 1 }}>{/* screens */}</SafeAreaView>
-          </AjoraThemeProvider>
-        </AjoraProvider>
+        <AjoraThemeProvider>
+          <AjoraProvider runtimeUrl={process.env.EXPO_PUBLIC_AJORA_URL}>
+            <AjoraChat agentId="default" safeAreaEdges={["top", "bottom"]} />
+          </AjoraProvider>
+        </AjoraThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
 ```
 
-Ajora brings the other providers it needs. `AjoraChat`, `AjoraPopup`,
-`AjoraSidebar`, and `AjoraChatView` include the keyboard provider, and they
-include a `BottomSheetModalProvider` for their sheets when your app has none.
-If your app already has one from `@gorhom/bottom-sheet`, Ajora uses it. Add one
-yourself only when you render `AjoraChatInput` or one of the sheets on its own.
-
-Never put an empty string in `runtimeUrl`. Read and validate environment
-configuration before constructing the provider.
-
-## 5. Render a chat
-
-The compact start uses the default chat view:
-
-```tsx
-import { AjoraChat } from "@ajora/react-native";
-
-export function AssistantScreen() {
-  return <AjoraChat agentId="default" />;
-}
-```
-
-`AjoraChat` creates a thread ID when none is supplied, connects that thread,
-loads recent history, renders messages and suggestions, and sends new turns.
-Pass a stable `threadId` when thread selection lives in your own state.
-
-To start with a specific model, pass the model ID returned by your runtime:
-
-```tsx
-<AjoraChat agentId="default" modelId="your-model-id" />
-```
-
-The runtime and agent ID must agree. If your runtime only exposes `support`,
-then `agentId="default"` will fail even though the UI can render.
-
-## 6. Configure the runtime URL
-
-For Expo, expose a development URL with an `EXPO_PUBLIC_` variable:
-
-```bash
-EXPO_PUBLIC_RUNTIME_URL=http://192.168.1.20:3000/api/ajora
-```
-
-Use HTTPS in production. Configure authentication through `headers` and avoid
-shipping secrets in public client environment variables:
+The first two are often in your app already. Here the token goes into `headers`,
+and renewing it is up to you:
 
 ```tsx
 <AjoraProvider
-  runtimeUrl={runtimeUrl}
-  headers={{
-    Authorization: `Bearer ${accessToken}`,
-  }}
+  runtimeUrl={url}
+  headers={{ Authorization: `Bearer ${accessToken}` }}
 >
   {children}
 </AjoraProvider>
 ```
 
-The token must be available before the provider is created:
+Ajora brings the keyboard provider, and a `BottomSheetModalProvider` for its
+sheets if your app has none. Add one yourself only when you use `AjoraChatInput`
+or a sheet on its own.
 
-```tsx
-const headers = { Authorization: `Bearer ${accessToken}` };
+## Without Expo
 
-<AjoraProvider runtimeUrl={runtimeUrl} headers={headers}>
-  {children}
-</AjoraProvider>;
+An app made with the React Native CLI needs Expo's modules, but not Expo's tools:
+
+```bash
+npx install-expo-modules@latest
+npx expo install @ajora/react-native
+npx ajora init
 ```
 
-For rotating tokens, keep the provider at a stable level and update the
-`headers` object through your app state.
+Then:
 
-## 7. Verify the integration
-
-Use this sequence when debugging a first integration:
-
-1. Confirm the runtime responds from the device browser or a network client.
-2. Confirm `/info` exposes the agent ID used by `AjoraChat`.
-3. Confirm the transport matches the runtime: `useSingleEndpoint` must be set
-   for single-endpoint servers.
-4. Clear Metro's cache after Babel or native dependency changes.
-5. Rebuild the native app after adding config plugins or native modules.
-
-If the screen renders but turns fail, the issue is usually runtime
-configuration rather than the chat component. Start with the
-[troubleshooting guide](troubleshooting.md).
-
-## Bare React Native checklist
-
-For non-Expo applications:
-
-1. Install the same peer dependencies using versions compatible with your
-   React Native release.
-2. Follow each native dependency's autolinking and Reanimated setup.
-3. Configure vector-icon font registration according to the installed
-   `@react-native-vector-icons/*` packages.
-4. Register `react-native-gesture-handler` at the app entry if your navigation
-   setup requires it.
-5. Reinstall iOS pods and rebuild Android after adding native modules.
-
-Ajora's current native code lives in the package source and is resolved by the
-React Native export. Do not manually copy modules from `node_modules` into your
-app.
+1. In `babel.config.js`, add `"react-native-worklets/plugin"` as the last plugin.
+   For Reanimated 3 it is `"react-native-reanimated/plugin"`; never add both.
+   Expo apps need no change here.
+2. Set up the [icon font](https://github.com/oblador/react-native-vector-icons)
+   for `@react-native-vector-icons/ionicons`.
+3. Run `npx pod-install` and build both apps again.
 
 ## Next steps
 
-- Learn the [runtime model and thread lifecycle](core-concepts.md).
-- Customize the [chat, popup, or sidebar UI](chat-ui.md).
-- Add [agent context and frontend tools](hooks-and-tools.md).
+- [Change how the chat looks](chat-ui.md), or [draw it yourself](own-ui.md).
+- [Let the agent use your app](hooks-and-tools.md), with the user's approval.
+- [What agents, threads and models are](core-concepts.md).
+- Something does not work? [Troubleshooting](troubleshooting.md).

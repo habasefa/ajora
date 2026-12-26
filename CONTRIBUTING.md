@@ -29,7 +29,6 @@ Requirements:
 ```bash
 git clone https://github.com/habasefa/ajora.git
 cd ajora
-git switch dev
 npm ci
 ```
 
@@ -57,17 +56,21 @@ npm run format
 npm run check:docs
 ```
 
+`check:docs` also checks the types of every example that starts with an import, so
+run `npm run build` before it. The guides are part of the skill for coding agents in
+`packages/react-native/skills`: the build copies them.
+
 ## Run the example
 
-The current example lives in `example-app`:
-
 ```bash
-cd example-app
+npm run demo          # a server with a scripted agent, on port 3000
+
+cd example-app        # in another terminal
 npm install
-EXPO_PUBLIC_RUNTIME_URL=http://localhost:3000/api/ajora npx expo start
+npm run android       # or npm run ios
 ```
 
-Use a device-accessible runtime URL when testing on hardware.
+Its [README](example-app/README.md) says how to reach the server from a phone.
 
 ## Repository layout
 
@@ -79,7 +82,7 @@ The repository is one npm workspace: `npm ci` at the root installs everything.
 | `packages/server`       | `@ajora/server`: HTTP routes, sign-in, running agents      |
 | `packages/postgres`     | `@ajora/postgres`: chats in Postgres                       |
 | `tests`                 | Tests that need both server packages                       |
-| `example-app`           | Minimal Expo integration, installed on its own             |
+| `example-app`           | One chat in three looks, installed on its own              |
 | `docs`                  | User guides and API reference                              |
 
 Inside `packages/react-native/src`, `native` has the providers, hooks and
@@ -153,7 +156,7 @@ Avoid motion-only or color-only status communication.
 Branch from `master` unless a maintainer asks otherwise:
 
 ```bash
-git switch dev
+git switch master
 git pull --ff-only
 git switch -c fix/short-description
 ```

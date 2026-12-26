@@ -1,6 +1,6 @@
 {
   "name": "@ajora/react-native",
-  "version": "0.3.0",
+  "version": "1.0.1",
   "description": "Customizable AI agent chat UI for React Native and Expo, built on AG-UI and CopilotKit-compatible runtimes.",
   "keywords": [
     "android",
@@ -59,7 +59,7 @@
     "!**/__tests__"
   ],
   "scripts": {
-    "build": "node ../../scripts/clean.mjs lib && tsc -p tsconfig.build.json",
+    "build": "node ../../scripts/clean.mjs lib && tsc -p tsconfig.build.json && node scripts/build-skill.mjs",
     "check:package": "node scripts/check-package.mjs",
     "prepublishOnly": "npm run build",
     "test": "vitest run",

@@ -2,9 +2,54 @@
 
 All notable changes to `@ajora/react-native` will be documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
-project follows semantic versioning where practical during the pre-1.0 period.
+project follows [semantic versioning](https://semver.org) from 1.0 on.
 
 ## [Unreleased]
+
+## [1.0.1] - 2026-12-27
+
+The first stable release: from here on, a breaking change comes with a new major
+version. Nothing in the API was removed since 0.3.0, but the chat does more, so
+read [Upgrading](../../docs/upgrading.md). 1.0.0 was withdrawn before anyone could
+rely on it.
+
+### Added
+
+- `Ajora`, a complete chat in one component: `<Ajora url={url} getToken={getToken}
+/>`. `<Ajora demo />` answers from a script on the phone, without a server.
+- `npx ajora init` sets up an app, `npx ajora doctor` finds what is missing or wrong
+  and says how to fix it, and `npx ajora skill` gives coding agents their
+  instructions.
+- What an agent on the server asks before it goes on has a card: approvals, choices
+  and questions. `renderInterrupt` replaces it, and `useInterrupts` is for an own
+  screen.
+- `useApproval` lets an agent ask for permission in the app, and `AjoraApprovalCard`
+  is the card on its own.
+- The steps of an agent are one line that opens to a list, with readable names from
+  `labels.toolNames`.
+- The next message can be sent during an answer. It waits above the composer, where
+  it can be edited or removed.
+- A long press on a message of the user offers to edit it. Needs `@ajora/server`
+  1.0.1 to be there when the chat is opened again.
+- The sources of an answer are listed below it.
+- Voice input: `VoiceInput` from `@ajora/react-native/voice`, with `expo-audio`.
+- `useChat`, a conversation without an interface, for a design of your own.
+- Version 14 of `@react-native-vector-icons/ionicons` is supported.
+
+### Changed
+
+- A new question goes to the top of the screen, with its answer below it. Set
+  `scrollView={{ anchorLatestUserMessage: false }}` for the end of the list.
+- A suggestion of the empty state whose title is also its message is shown once.
+
+### Fixed
+
+- A new conversation no longer starts with the messages of the one before.
+- Cards of an agent (activity messages) stay in the history, and only the one that
+  changed is drawn again.
+- Arrows point the right way in right-to-left languages.
+- A server without a service that the app asks for is no longer described as busy.
+- The chat button respects reduced motion.
 
 ## [0.3.0] - 2026-12-27
 

@@ -12,7 +12,10 @@ the active chat configuration also need to be beneath `AjoraChat`,
 | `useAgent`                 | Returns an agent instance and subscribes to selected updates    |
 | `useAgentContext`          | Makes JSON-serializable app state available to the agent        |
 | `useFrontendTool`          | Registers a client-side tool and optional renderer              |
-| `useHumanInTheLoop`        | Registers an interactive tool whose handler waits for UI input  |
+| `useApproval`              | A tool with which the agent asks for permission                 |
+| `useHumanInTheLoop`        | The same with your own component, for any question              |
+| `useInterrupts`            | What an agent on the server asks before it goes on              |
+| `useChat`                  | A conversation without a user interface                         |
 | `useSuggestions`           | Reads, reloads, and clears suggestions                          |
 | `useConfigureSuggestions`  | Registers dynamic or static suggestion configuration            |
 | `useHistory`               | Loads and paginates persisted thread messages                   |
@@ -60,6 +63,8 @@ to trigger UI updates.
 
 ```tsx
 import { useAgentContext } from "@ajora/react-native";
+
+type Account = { id: string; plan: string; locale: string };
 
 export function AccountContext({ account }: { account: Account }) {
   useAgentContext({
@@ -187,56 +192,119 @@ The renderer receives a discriminated status:
 Only access required fields after the status becomes `executing`. Keep the
 renderer cheap because partial arguments can arrive incrementally.
 
-## Ask for human approval
+## Approvals
 
-`useHumanInTheLoop` registers a tool whose handler resolves only when your
-component calls `respond`:
+Before an agent does something that matters, the user should see what it is, and
+say yes. Where the tool runs decides how:
+
+### The tool runs on the server
+
+Nothing to do in the app. When the agent stops with an AG-UI interrupt, for
+example for a Mastra tool with `requireApproval: true`, `AjoraChat` shows a card
+with the tool and its arguments, and the server goes on with the user's answer.
+This is the one to use for payments, deleting and sending: the server enforces it.
+
+A tool that asks for something else than a yes or no works too. From the
+`responseSchema` of the interrupt, the chat makes a choice (`enum`) or a text
+field. For anything more, or a card of your own, use `renderInterrupt`:
+
+```tsx
+import {
+  Ajora,
+  AjoraApprovalCard,
+  type RenderInterrupt,
+} from "@ajora/react-native";
+
+const renderInterrupt: RenderInterrupt = ({
+  toolName,
+  args,
+  answer,
+  isAnswered,
+}) =>
+  toolName === "refund" ? (
+    <AjoraApprovalCard
+      title={`Refund $${args.amount}?`}
+      details={[{ label: "Order", value: String(args.orderId) }]}
+      state={isAnswered ? "sending" : "waiting"}
+      onApprove={() => answer({ approved: true })}
+      onDecline={() => answer({ approved: false })}
+    />
+  ) : undefined; // The default card for all others
+
+export function SupportScreen() {
+  return (
+    <Ajora url={process.env.EXPO_PUBLIC_AJORA_URL} chat={{ renderInterrupt }} />
+  );
+}
+```
+
+### The tool runs in the app
+
+`useApproval` gives the agent a tool that asks. It gets `{ approved: true }` or
+`{ approved: false }`:
+
+```tsx
+import { Ajora, useApproval } from "@ajora/react-native";
+import { z } from "zod";
+
+function DeletePhotos() {
+  useApproval({
+    name: "ask_to_delete_photos",
+    description: "Ask the user before deleting photos from this phone",
+    parameters: z.object({ album: z.string(), count: z.number() }),
+    title: ({ count }) => `Delete ${count ?? "these"} photos?`,
+    details: ({ album }) => (album ? [{ label: "Album", value: album }] : []),
+    approveLabel: "Delete",
+    isDestructive: true,
+  });
+  return null;
+}
+
+export function PhotosScreen() {
+  return (
+    <Ajora url={process.env.EXPO_PUBLIC_AJORA_URL}>
+      <DeletePhotos />
+    </Ajora>
+  );
+}
+```
+
+The answer passes through the model. A server must therefore never take it as
+proof that the user agreed.
+
+### Another question
+
+`useHumanInTheLoop` is the same with your own component. The agent waits until it
+calls `respond`:
 
 ```tsx
 import { useHumanInTheLoop } from "@ajora/react-native";
-import { Button, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { z } from "zod";
 
-type RefundArgs = { orderId: string; amount: number };
-
-function RefundApproval({
-  args,
-  status,
-  respond,
-}: {
-  args: Partial<RefundArgs>;
-  status: "inProgress" | "executing" | "complete";
-  respond?: (result: unknown) => Promise<void>;
-}) {
-  if (status === "inProgress") {
-    return <Text>Preparing refund request...</Text>;
-  }
-  if (status === "complete") {
-    return <Text>Refund request completed.</Text>;
-  }
-
-  return (
-    <View>
-      <Text>
-        Refund {args.amount} for order {args.orderId}?
-      </Text>
-      <Button title="Approve" onPress={() => respond?.({ approved: true })} />
-      <Button title="Decline" onPress={() => respond?.({ approved: false })} />
-    </View>
-  );
-}
-
-export function RefundTool() {
-  useHumanInTheLoop<RefundArgs>({
-    name: "request_refund",
-    description: "Ask the user to approve a refund",
-    parameters: z.object({
-      orderId: z.string(),
-      amount: z.number().nonnegative(),
-    }),
-    render: RefundApproval,
+export function PickTime() {
+  useHumanInTheLoop({
+    name: "pick_time",
+    description: "Let the user pick one of the free times",
+    parameters: z.object({ times: z.array(z.string()) }),
+    render: ({ args, status, result, respond }) =>
+      status === "complete" ? (
+        <Text>{result}</Text>
+      ) : (
+        <View>
+          {args.times?.map((time) => (
+            <Pressable
+              key={time}
+              accessibilityRole="button"
+              disabled={!respond}
+              onPress={() => respond?.({ time })}
+            >
+              <Text>{time}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ),
   });
-
   return null;
 }
 ```
@@ -261,24 +329,62 @@ before the app was closed. If one was open together with a request, the agent is
 told that its outcome is unknown. A frontend tool of your own that does nothing
 but wait for the user can set `waitsForUser: true` to be started again.
 
-## Renderer arrays
+## Cards from the agent
 
-The provider can register renderers without hooks:
+An agent can also show something without calling a tool, with an AG-UI activity
+message: `{ role: "activity", activityType, content }`. Give the provider a
+renderer for each type. Cards are part of the history, so they are there again
+when the chat is opened later.
 
 ```tsx
-<AjoraProvider
-  runtimeUrl={runtimeUrl}
-  renderToolCalls={toolRenderers}
-  renderActivityMessages={activityRenderers}
-  renderCustomMessages={customMessageRenderers}
->
-  {children}
-</AjoraProvider>
+import {
+  Ajora,
+  defineToolCallRenderer,
+  type ReactActivityMessageRenderer,
+} from "@ajora/react-native";
+import { Text } from "react-native";
+import { z } from "zod";
+
+const flight: ReactActivityMessageRenderer<{ from: string; to: string }> = {
+  activityType: "flight",
+  content: z.object({ from: z.string(), to: z.string() }),
+  render: ({ content }) => (
+    <Text>
+      {content.from} → {content.to}
+    </Text>
+  ),
+};
+
+// A card for a tool that runs on the server.
+const weather = defineToolCallRenderer({
+  name: "get_weather",
+  args: z.object({ city: z.string() }),
+  render: ({ args, status, result }) => (
+    <Text>{status === "complete" ? result : `Weather in ${args.city}…`}</Text>
+  ),
+});
+
+// Outside of the component: a new array each time would redraw all cards.
+const provider = {
+  renderActivityMessages: [flight],
+  renderToolCalls: [weather],
+};
+
+export function TripScreen() {
+  return <Ajora url={process.env.EXPO_PUBLIC_AJORA_URL} provider={provider} />;
+}
 ```
 
-These arrays must be stable. Register runtime-changing tools with
-`useFrontendTool`. A wildcard tool renderer can be defined with the tool name
-`"*"` and `defineToolCallRenderer`.
+`Ajora` lists the steps of an agent, with its arguments and results to open, and
+your `renderToolCalls` replace that list. Add `WildcardToolCallRender` to them to
+keep it for the other tools. `AjoraProvider` shows no tool without a renderer.
+
+### Sources
+
+What an answer is based on is a card of the type `ajora.sources`, with
+`{ sources: [{ title, url? }] }`, sent after the answer. The chat shows it as a
+list below the answer. `@ajora/server/mastra` makes it from the source parts of
+the model.
 
 ## Suggestions
 

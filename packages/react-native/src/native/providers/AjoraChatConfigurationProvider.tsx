@@ -13,9 +13,7 @@ import type { DescribeError } from "../lib/describe-error";
 export const AjoraChatDefaultLabels = {
   chatInputPlaceholder: "Type a message...",
   chatInputToolbarStartTranscribeButtonLabel: "Voice input",
-  /** @deprecated Not used by any bundled control. */
   chatInputToolbarCancelTranscribeButtonLabel: "Cancel",
-  /** @deprecated Not used by any bundled control. */
   chatInputToolbarFinishTranscribeButtonLabel: "Finish",
   chatInputToolbarAddButtonLabel: "Add photos or files",
   chatInputToolbarToolsButtonLabel: "Tools",

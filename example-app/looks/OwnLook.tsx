@@ -21,7 +21,7 @@ export function OwnLook({ url }: { url?: string }) {
     return (
       <Text style={styles.hint}>
         This look needs a server. Start the demo server and set
-        EXPO_PUBLIC_RUNTIME_URL, as the README says.
+        EXPO_PUBLIC_AJORA_URL, as the README says.
       </Text>
     );
   }

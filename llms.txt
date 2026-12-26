@@ -1,0 +1,37 @@
+# Ajora
+
+> AI agent chat for React Native and Expo, from the screen to the server:
+> `@ajora/react-native` (chat, hooks, tools), `@ajora/server` (runs agents, keeps
+> chats private to their users) and `@ajora/postgres` (stores them). They talk AG-UI,
+> an open protocol.
+
+Set up an Expo app with `npx expo install @ajora/react-native && npx ajora init`,
+and check it with `npx ajora doctor --json`. A whole chat is
+`<Ajora url={url} getToken={getToken} />`, or `<Ajora demo />` without a server.
+`npx ajora skill` copies the instructions for coding agents, for the installed
+version, into the project. Keys of model providers belong on the server, never in
+the app.
+
+## Guides
+
+- [Getting started](https://raw.githubusercontent.com/habasefa/ajora/master/docs/getting-started.md): Set up an app, connect a server, sign users in
+- [Server](https://raw.githubusercontent.com/habasefa/ajora/master/packages/server/README.md): Run agents, sign-in, storage, threads
+- [Chat UI](https://raw.githubusercontent.com/habasefa/ajora/master/docs/chat-ui.md): Shells, slots, labels, suggestions, composer
+- [Hooks and tools](https://raw.githubusercontent.com/habasefa/ajora/master/docs/hooks-and-tools.md): App tools, approvals, cards, context
+- [Draw the chat yourself](https://raw.githubusercontent.com/habasefa/ajora/master/docs/own-ui.md): `useChat` with an interface of your own
+- [Theming](https://raw.githubusercontent.com/habasefa/ajora/master/docs/theming-and-customization.md): Themes, styles, attachments
+- [Voice input](https://raw.githubusercontent.com/habasefa/ajora/master/docs/voice.md): Microphone and transcription
+- [Troubleshooting](https://raw.githubusercontent.com/habasefa/ajora/master/docs/troubleshooting.md): Symptoms and fixes
+
+## Reference
+
+- [Skill for coding agents](https://raw.githubusercontent.com/habasefa/ajora/master/packages/react-native/skills/ajora/SKILL.md): One way for each task, and limits
+- [API reference](https://raw.githubusercontent.com/habasefa/ajora/master/docs/api-reference.md): Components, props, hooks
+- [Core concepts](https://raw.githubusercontent.com/habasefa/ajora/master/docs/core-concepts.md): Agents, threads, models, drafts
+- [Error handling](https://raw.githubusercontent.com/habasefa/ajora/master/docs/error-handling.md): Report and reword errors
+- [Upgrading](https://raw.githubusercontent.com/habasefa/ajora/master/docs/upgrading.md): What to change between versions
+
+## Optional
+
+- [App changelog](https://raw.githubusercontent.com/habasefa/ajora/master/packages/react-native/CHANGELOG.md): Every release
+- [Server changelog](https://raw.githubusercontent.com/habasefa/ajora/master/packages/server/CHANGELOG.md): Every release

@@ -18,115 +18,83 @@
 
 </div>
 
-> **Experimental:** Ajora is pre-1.0 and under active development. Pin a
-> version and review release notes before upgrading. Public APIs may change
-> between minor releases.
-
 Ajora gives mobile teams a customizable chat interface, streaming agent state,
 frontend tools, human-in-the-loop interactions, and mobile-focused behavior
 without rebuilding conversation UI from scratch.
 
 ## Why Ajora
 
-- **Chat UI that feels native:** streaming messages, suggestions, history
-  pagination, keyboard handling, attachments, and accessible controls.
-- **Agent-aware hooks:** connect UI state to agents, context, tools, models,
-  and threads with typed React hooks.
-- **Customization at every level:** use the complete experience, compose
-  individual components, replace slots, or apply a full theme.
+- **Starts in minutes:** one component, a demo without a server, and a command
+  that sets up the app and one that finds what is wrong with it.
+- **Feels native:** text that streams evenly, questions that go to the top, the
+  keyboard, drafts, history, attachments and voice.
+- **Shows what the agent does:** steps, thoughts, sources, cards, and questions
+  that the user can answer.
+- **Survives phones:** an answer goes on after a lost connection or a closed app.
+- **Yours at every level:** a theme, slots for each part, or only the conversation
+  with `useChat` and a design of your own.
 - **A server to go with it:** [`@ajora/server`](https://www.npmjs.com/package/@ajora/server)
-  runs your agents and keeps the chats. Any other CopilotKit-compatible runtime
-  works too, over REST or a single endpoint.
-- **Expo first:** designed and tested with current Expo and React Native
-  releases. Use a development build when a native dependency is unavailable
-  in Expo Go.
+  runs your agents and keeps the chats. Other servers for AG-UI or CopilotKit work
+  too.
 
 ## Install
 
 ```bash
-npm install @ajora/react-native
+npx expo install @ajora/react-native
+npx ajora init
+npx expo run:android # or run:ios
 ```
 
-This package used to be called `react-native-ajora`. To move, install the new
-name, remove the old one and change the imports; the
-[changelog](https://github.com/habasefa/ajora/blob/master/packages/react-native/CHANGELOG.md)
-lists what else is different.
-
-Ajora has native peer dependencies. Expo users should install the matching
-versions with Expo's installer:
-
-```bash
-npx expo install \
-  expo react-native-reanimated react-native-worklets \
-  react-native-keyboard-controller \
-  react-native-gesture-handler react-native-safe-area-context \
-  @gorhom/bottom-sheet @shopify/flash-list \
-  expo-clipboard expo-document-picker expo-file-system expo-image-picker
-```
-
-Install the icon family that the components use:
-
-```bash
-npm install @react-native-vector-icons/ionicons
-```
-
-See the [installation guide](https://github.com/habasefa/ajora/blob/master/docs/getting-started.md)
-for the required Expo plugin configuration and bare React Native setup.
+`init` installs the packages that Ajora is built on, configures the app and creates
+a chat screen. Later, `npx ajora doctor` finds what is missing or wrong.
 
 ## Quick start
 
 ```tsx
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaProvider } from "react-native-safe-area-context";
-import {
-  AjoraChat,
-  AjoraProvider,
-  AjoraThemeProvider,
-} from "@ajora/react-native";
+import { Ajora } from "@ajora/react-native";
 
-const runtimeUrl = process.env.EXPO_PUBLIC_RUNTIME_URL;
+export default function AssistantScreen() {
+  return <Ajora demo />;
+}
+```
 
-export default function App() {
-  if (!runtimeUrl) {
-    throw new Error("Set EXPO_PUBLIC_RUNTIME_URL before starting the app.");
-  }
+The demo answers from a script on the phone. With your server, and the token of the
+user who is signed in:
 
+```tsx
+import { Ajora } from "@ajora/react-native";
+import { useSession } from "./session";
+
+export default function AssistantScreen() {
+  const { user, getAccessToken } = useSession();
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <AjoraProvider runtimeUrl={runtimeUrl}>
-          <AjoraThemeProvider>
-            <AjoraChat
-              agentId="default"
-              safeAreaEdges={["top", "bottom"]}
-              labels={{
-                chatEmptyStateTitle: "How can I help?",
-                chatEmptyStateSubtitle:
-                  "Ask a question or choose a suggestion below.",
-              }}
-            />
-          </AjoraThemeProvider>
-        </AjoraProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <Ajora
+      key={user.id}
+      url="https://example.com/api/ajora"
+      getToken={getAccessToken}
+      theme={{ colors: { primary: "#1F6F54" } }}
+      chat={{ labels: { chatEmptyStateTitle: "How can I help?" } }}
+    />
   );
 }
 ```
 
-`GestureHandlerRootView` and `SafeAreaProvider` are required. Expo configures the
-Babel plugin for Reanimated, and Ajora brings the keyboard and bottom-sheet
-providers itself.
+No server yet? `npx ajora init --server` creates one.
 
-The URL is that of your server, for example `http://192.168.1.20:3000/api/ajora`
-for the one in the [`@ajora/server` guide](https://www.npmjs.com/package/@ajora/server).
-It must expose an agent with the matching `agentId`. Use a URL that
-is reachable from the device: `localhost` works on an iOS Simulator, but not
-from a physical phone unless your development server is reachable on the LAN.
+This package used to be called `react-native-ajora`:
+[how to move](https://github.com/habasefa/ajora/blob/master/docs/upgrading.md#from-react-native-ajora).
+
+## With coding agents
+
+`npx ajora skill` puts instructions for coding agents, such as Claude Code, into
+your project: one way for each task, the guides of the version you have, and what
+never to do. Run it again after an update.
 
 ## Core concepts
 
 | Piece            | Responsibility                                                                  |
 | ---------------- | ------------------------------------------------------------------------------- |
+| `Ajora`          | A complete chat: the two below, with everything around them.                    |
 | `AjoraProvider`  | Connects the app to your runtime and owns shared agent/tool state.              |
 | `AjoraChat`      | Loads the agent, connects a thread, renders messages, and sends turns.          |
 | Hooks            | Attach context, tools, suggestions, rendering, threading, and history behavior. |
@@ -143,31 +111,30 @@ models.
 | [Getting started](https://github.com/habasefa/ajora/blob/master/docs/getting-started.md)   | Complete Expo and bare React Native setup                       |
 | [Core concepts](https://github.com/habasefa/ajora/blob/master/docs/core-concepts.md)       | Providers, runtime transports, agents, threads, and models      |
 | [Chat UI](https://github.com/habasefa/ajora/blob/master/docs/chat-ui.md)                   | Chat variants, slots, callbacks, history, and suggestions       |
+| [Draw it yourself](https://github.com/habasefa/ajora/blob/master/docs/own-ui.md)           | The conversation without an interface                           |
+| [Voice input](https://github.com/habasefa/ajora/blob/master/docs/voice.md)                 | A microphone in the composer                                    |
 | [Hooks and tools](https://github.com/habasefa/ajora/blob/master/docs/hooks-and-tools.md)   | Agent context, frontend tools, rendering, and human-in-the-loop |
 | [Theming](https://github.com/habasefa/ajora/blob/master/docs/theming-and-customization.md) | Presets, custom themes, style overrides, and attachments        |
 | [API reference](https://github.com/habasefa/ajora/blob/master/docs/api-reference.md)       | Public components, props, hooks, and return values              |
 | [Troubleshooting](https://github.com/habasefa/ajora/blob/master/docs/troubleshooting.md)   | Setup, networking, Metro, native build, and runtime issues      |
+| [Upgrading](https://github.com/habasefa/ajora/blob/master/docs/upgrading.md)               | What to change between versions                                 |
 
 Release history is recorded in [CHANGELOG.md](https://github.com/habasefa/ajora/blob/master/packages/react-native/CHANGELOG.md).
 
 ## Examples
 
 The [`example-app`](https://github.com/habasefa/ajora/tree/master/example-app)
-is the smallest supported Expo integration. It demonstrates the provider,
-a runtime URL, and the default chat UI.
+shows the same chat in three looks: the default, a brand of its own, and a terminal
+drawn from scratch.
 
 ## Compatibility
 
-| Requirement  | Supported baseline                    |
-| ------------ | ------------------------------------- |
-| Node.js      | 18 or newer                           |
-| React Native | 0.81 or newer                         |
-| React        | 18 or newer; React 19 recommended     |
-| Expo         | SDK 54 is the current tested baseline |
-
-New architecture and Expo Go support depend on your installed native
-dependencies. Check the generated Expo compatibility output and run a
-development build before shipping native changes.
+| Requirement  | Supported baseline              |
+| ------------ | ------------------------------- |
+| Node.js      | 20 or newer                     |
+| React Native | 0.81 or newer                   |
+| React        | 19                              |
+| Expo         | SDK 54 or newer; not in Expo Go |
 
 ## Contributing
 

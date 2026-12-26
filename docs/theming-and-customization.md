@@ -90,6 +90,7 @@ Read tokens in custom components instead of hard-coding defaults:
 
 ```tsx
 import { useAjoraColors, useAjoraSpacing } from "@ajora/react-native";
+import { Text, View } from "react-native";
 
 function CustomBanner() {
   const colors = useAjoraColors();

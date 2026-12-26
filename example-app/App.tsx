@@ -7,7 +7,7 @@ import { OwnLook } from "./looks/OwnLook";
 import { SpeedTestScreen } from "./SpeedTest";
 
 /** Without a server, the default look answers from a script on the phone. */
-const url = process.env.EXPO_PUBLIC_RUNTIME_URL;
+const url = process.env.EXPO_PUBLIC_AJORA_URL;
 
 const LOOKS = {
   Default: DefaultLook,

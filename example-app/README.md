@@ -1,17 +1,24 @@
 # Example App
 
-The smallest Expo app that uses `@ajora/react-native`: it connects to an agent
-runtime and shows the default chat.
+One chat in three looks, made with `@ajora/react-native`:
+
+| Look                              | What it shows                                                         |
+| --------------------------------- | --------------------------------------------------------------------- |
+| [Default](looks/DefaultLook.tsx)  | `Ajora` as it comes, with drafts that are kept and voice input        |
+| [Brand](looks/BrandLook.tsx)      | The same component with a theme, texts, suggestions and a weather card |
+| [Own](looks/OwnLook.tsx)          | A terminal, drawn from scratch with `useChat`                         |
+
+The app stays on Expo SDK 54, the oldest that Ajora supports.
 
 ## Prerequisites
 
 - Node.js 22+
 - Xcode or Android Studio. The app has native modules that Expo Go does not
   include, so it runs as a development build.
-- A running server with an agent named `default`. Without one, run
-  `npm install && npm run demo` in the repository's root folder: it starts the
-  [demo agent](../example-server/demo-agent.ts), which needs no model or key. For
-  your own, see the [`@ajora/server` guide](../packages/server/README.md).
+- A server with an agent named `default`. Run `npm install && npm run demo` in the
+  repository's root folder for the [demo agent](../example-server/demo-agent.ts),
+  which needs no model or key. Ask it for the weather, to delete a file, or to
+  research a trip.
 
 ## Setup
 
@@ -26,7 +33,7 @@ npm install
    `http://localhost:3000/api/ajora`:
 
 ```
-EXPO_PUBLIC_RUNTIME_URL=http://192.168.1.20:3000/api/ajora
+EXPO_PUBLIC_AJORA_URL=http://192.168.1.20:3000/api/ajora
 ```
 
 On a physical device, use your machine's LAN IP. The Android emulator reaches

@@ -66,7 +66,7 @@ function summarize(gaps: number[]) {
 }
 
 const RUNTIME_URL =
-  process.env.EXPO_PUBLIC_RUNTIME_URL ?? "http://localhost:3000/api/ajora";
+  process.env.EXPO_PUBLIC_AJORA_URL ?? "http://localhost:3000/api/ajora";
 
 export function SpeedTestScreen() {
   return (

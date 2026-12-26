@@ -22,7 +22,7 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "check:packages": "node scripts/check-packages.mjs && npm run check:package -w @ajora/react-native",
-    "check:docs": "node scripts/check-docs-links.mjs"
+    "check:docs": "node scripts/check-docs-links.mjs && node scripts/check-docs-code.mjs"
   },
   "devDependencies": {
     "@ag-ui/client": "1.0.8",

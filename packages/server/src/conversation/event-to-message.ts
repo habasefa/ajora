@@ -213,7 +213,8 @@ function messagesOfSpeaker(events: BaseEvent[]): Message[] {
           event as ActivitySnapshotEvent;
         const known = activityById.get(messageId);
         if (known) {
-          if (replace !== false) Object.assign(known, { activityType, content });
+          if (replace !== false)
+            Object.assign(known, { activityType, content });
           break;
         }
         const activity: ActivityMessage = {

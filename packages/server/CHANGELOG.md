@@ -5,6 +5,22 @@ All notable changes to `@ajora/server` will be documented here. The format follo
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-27
+
+The first stable release. Nothing breaks when you update from 0.3.0, and apps with
+older versions of `@ajora/react-native` keep working. 1.0.0 was withdrawn.
+
+### Added
+
+- A question that the user edited is stored with its new text. Before, opening the
+  chat again showed the old one.
+- `MastraAgent` sends the sources of an answer, for apps from 1.0.1 on.
+
+### Fixed
+
+- Activity messages, such as cards, are stored with the chat. Clients from before
+  AG-UI 1.0 do not get them, because they cannot show them.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

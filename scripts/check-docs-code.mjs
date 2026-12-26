@@ -75,7 +75,16 @@ const setUp = (folder, compilerOptions, project) => {
   }
 };
 
-setUp(app, { jsx: "react-jsx", types: ["react", "react-native"] }, PROJECT);
+setUp(
+  app,
+  {
+    jsx: "react-jsx",
+    types: ["react", "react-native"],
+    // What readers get when they install it today.
+    paths: { zod: ["../../../node_modules/zod4"] },
+  },
+  PROJECT,
+);
 setUp(server, { types: ["node"] }, SERVER_PROJECT);
 
 let count = 0;

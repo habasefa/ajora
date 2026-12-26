@@ -1,3 +1,4 @@
+import { validate } from "../../core/schema";
 import { ActivityMessage } from "../../ag-ui";
 import { DEFAULT_AGENT_ID } from "../../shared";
 import { useAjora } from "../providers/AjoraProvider";
@@ -41,12 +42,14 @@ export function useRenderActivityMessage() {
         return null;
       }
 
-      const parseResult = renderer.content.safeParse(message.content);
-
-      if (!parseResult.success) {
+      const result = validate(renderer.content, message.content);
+      if (result instanceof Promise || !result.success) {
+        const reason =
+          result instanceof Promise
+            ? "its schema is asynchronous"
+            : result.reason;
         console.warn(
-          `Failed to parse content for activity message '${message.activityType}':`,
-          parseResult.error,
+          `Ajora: the card "${message.activityType}" is not shown: ${reason}`,
         );
         return null;
       }
@@ -58,7 +61,7 @@ export function useRenderActivityMessage() {
         <Component
           key={message.id}
           activityType={message.activityType}
-          content={parseResult.data}
+          content={result.value}
           message={message}
           agent={agent}
         />

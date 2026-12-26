@@ -7,7 +7,7 @@ import {
 } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { doctor, printReport } from "./doctor.mjs";
+import { doctor, printReport, readSources } from "./doctor.mjs";
 import {
   findProject,
   installable,
@@ -39,7 +39,7 @@ export async function init(project, { url, server, "no-install": noInstall }) {
   const install = packagesToInstall(project);
   if (install.length > 0 && !noInstall) {
     run(project.root, "npx", ["expo", "install", ...install]);
-    log(`Installed ${install.length} packages`);
+    log(`Installed ${install.length} package${install.length === 1 ? "" : "s"}`);
   }
 
   const notes = [];
@@ -48,15 +48,23 @@ export async function init(project, { url, server, "no-install": noInstall }) {
   }
   configure(project, log, notes);
   if (url) saveUrl(project, url, log);
-  const screen = createScreen(project, Boolean(url), log);
+  const shown = readSources(project.root).find(({ code }) =>
+    /<Ajora(Chat|Popup|Sidebar)?\b/.test(code),
+  );
+  if (shown) log(`Kept the chat in ${shown.path}`);
+  const screen = shown ? undefined : createScreen(project, Boolean(url), log);
   if (server) createServer(project, log, notes);
 
   if (!noInstall) printReport(await doctor(findProject(project.root), { url }));
 
+  if (screen) {
+    notes.push(
+      screen.route
+        ? `Open the chat at the route ${screen.route}, for example with <Link href="${screen.route}">. In a layout with tabs, add a tab for it.`
+        : `Show <AssistantScreen /> from ./${screen.path} in your app.`,
+    );
+  }
   notes.push(
-    screen.route
-      ? `Open the chat at the route ${screen.route}, for example with <Link href="${screen.route}">. In a layout with tabs, add a tab for it.`
-      : `Show <AssistantScreen /> from ./${screen.path} in your app.`,
     "Build the app once, because Ajora has native code: npx expo run:ios, or npx expo run:android",
   );
   console.log(`\nNext:\n${notes.map((note, i) => `${i + 1}. ${note}`).join("\n")}`);
@@ -84,19 +92,19 @@ function configure({ configPath }, log, notes) {
   const config = readJson(configPath);
   const expo = (config.expo ??= {});
   const plugins = (expo.plugins ??= []);
-  let changed = false;
+  const added = [];
   if (!plugins.some((plugin) => [plugin].flat()[0] === ICONS)) {
     plugins.push(ICONS);
-    changed = true;
+    added.push("the icon font");
   }
   // Without it, Expo apps are always light.
   if (!expo.userInterfaceStyle) {
     expo.userInterfaceStyle = "automatic";
-    changed = true;
+    added.push("dark mode");
   }
-  if (changed) {
+  if (added.length > 0) {
     writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
-    log("Added the icon font and dark mode to app.json");
+    log(`Added ${added.join(" and ")} to app.json`);
   }
 }
 

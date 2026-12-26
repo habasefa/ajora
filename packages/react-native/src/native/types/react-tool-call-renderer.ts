@@ -1,9 +1,8 @@
-import { z } from "zod";
-import { ToolCallStatus } from "../../core";
+import type { AjoraSchema, ToolCallStatus } from "../../core";
 
 export interface ReactToolCallRenderer<T> {
   name: string;
-  args: z.ZodSchema<T>;
+  args: AjoraSchema<T>;
   /**
    * Optional agent ID to constrain this tool renderer to a specific agent.
    * If specified, this renderer will only be used for the specified agent.

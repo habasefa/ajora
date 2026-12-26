@@ -34,12 +34,17 @@ rely on it.
 - The sources of an answer are listed below it.
 - Voice input: `VoiceInput` from `@ajora/react-native/voice`, with `expo-audio`.
 - `useChat`, a conversation without an interface, for a design of your own.
+- Schemas of Zod 4 (from 4.2), or of any library with Standard JSON Schema, for
+  tools and cards. Before, the agent did not learn what such a tool takes.
 - Version 14 of `@react-native-vector-icons/ionicons` is supported.
 
 ### Changed
 
 - A new question goes to the top of the screen, with its answer below it. Set
   `scrollView={{ anchorLatestUserMessage: false }}` for the end of the list.
+- npm no longer installs the peer packages by itself. It took the newest versions,
+  which failed on older React Native versions. `npx ajora init` installs the ones
+  that fit; run it once after updating.
 - A suggestion of the empty state whose title is also its message is shown once.
 
 ### Fixed

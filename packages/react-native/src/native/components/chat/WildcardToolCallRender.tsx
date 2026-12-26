@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { AjoraIcon } from "../../lib/icons";
 import { readableName } from "../../lib/readable";
-import { defineToolCallRenderer } from "../../lib/define-tool-call-renderer";
+import { defineToolCallRenderer } from "../../types";
 import {
   AjoraChatDefaultLabels,
   useAjoraChatConfiguration,

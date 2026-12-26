@@ -11,7 +11,7 @@ import {
 import { AjoraError, randomUUID, logger } from "../../shared";
 import { mergeHistory } from "../utils/merge-history";
 import { toRunError } from "../utils/run-error";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { toJsonSchema, validate } from "../schema";
 import { AjoraCoreErrorCode, type AjoraCoreFriendsAccess } from "./core-types";
 import { FrontendTool } from "../types";
 import { ProxiedAjoraRuntimeAgent, type FetchHistoryResponse } from "../agent";
@@ -948,21 +948,16 @@ async function parseToolArguments(
     args = { toolName, args };
   }
 
-  if (typeof tool.parameters?.safeParseAsync !== "function") {
-    return { args };
-  }
+  if (!tool.parameters) return { args };
 
   try {
-    const validation = await tool.parameters.safeParseAsync(args);
-    if (validation.success) {
-      return { args: validation.data };
-    }
-    const issues = validation.error.issues
-      .map(({ path, message }) => `${path.join(".") || "(root)"}: ${message}`)
-      .join("; ");
+    const result = await validate(tool.parameters, args);
+    if (result.success) return { args: result.value };
     return {
       args,
-      error: new Error(`Invalid arguments for tool "${toolName}": ${issues}`),
+      error: new Error(
+        `Invalid arguments for tool "${toolName}": ${result.reason}`,
+      ),
     };
   } catch (error) {
     // A refinement or transform in the schema threw.
@@ -1053,15 +1048,15 @@ function createToolSchema(tool: FrontendTool<any>): Record<string, unknown> {
     return { ...EMPTY_TOOL_SCHEMA };
   }
 
-  const rawSchema = zodToJsonSchema(tool.parameters, {
-    $refStrategy: "none",
-  });
-
-  if (!rawSchema || typeof rawSchema !== "object") {
+  const rawSchema = toJsonSchema(tool.parameters);
+  if (!rawSchema) {
+    console.error(
+      `Ajora: the agent does not learn what the tool "${tool.name}" takes, because its schema can't be described. With Zod 4, use version 4.2 or newer.`,
+    );
     return { ...EMPTY_TOOL_SCHEMA };
   }
 
-  const { $schema, ...schema } = rawSchema as Record<string, unknown>;
+  const { $schema, ...schema } = rawSchema;
 
   if (typeof schema.type !== "string") {
     schema.type = "object";

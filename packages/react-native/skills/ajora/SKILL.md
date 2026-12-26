@@ -12,7 +12,7 @@ the installed version, so prefer them to what you remember.
 ## Work like this
 
 1. Look: is `@ajora/react-native` installed, and is there a chat already? Run
-   `npx ajora doctor --json`.
+   `npx ajora doctor --json` and `npx tsc --noEmit`, to know what was wrong before.
 2. Do the task the way the table says. Read the reference before you write code.
 3. Always finish with both, and fix what they find:
 
@@ -69,8 +69,8 @@ definitions in `node_modules/@ajora/react-native/lib`.
   not exist, and `tsc` will say so. Do not silence it with `any` or `@ts-ignore`.
 - **Import from `@ajora/react-native` only**, or from `/voice`. Not from `/src` or
   `/lib`.
-- **Do not edit `ios/` or `android/`** of an Expo app that has none in git: change
-  `app.json` and build again.
+- **Do not edit `ios/` or `android/`** if git ignores them: they are made from
+  `app.json`. Change that, and build again.
 - **Expo Go cannot run it.** Use `npx expo run:ios` or `run:android`.
 
 ## Mistakes to avoid

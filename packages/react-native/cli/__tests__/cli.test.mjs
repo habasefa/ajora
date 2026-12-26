@@ -161,6 +161,13 @@ describe("doctor", () => {
     expect(await problems()).toEqual([]);
   });
 
+  it("asks for the Reanimated plugin where Expo's preset is not used", async () => {
+    createApp();
+    write("babel.config.js", 'module.exports = { presets: ["module:@react-native/babel-preset"] };');
+
+    expect(await problems()).toMatchObject([{ id: "babel", status: "failed" }]);
+  });
+
   it("finds missing config and providers", async () => {
     createApp();
     write("app.json", { expo: {} });
@@ -298,4 +305,16 @@ describe("init", () => {
     write("package.json", { dependencies: { "react-native": "0.88" } });
     expect(ajora("init").output).toContain("install-expo-modules");
   });
+});
+
+it("keeps the chat that an app has already", () => {
+  root = mkdtempSync(join(tmpdir(), "ajora-"));
+  createApp();
+  write("Chat.tsx", 'import { AjoraChat } from "@ajora/react-native";\nexport const Chat = () => <AjoraChat />;');
+
+  const { output } = ajora("init", "--no-install");
+
+  expect(output).toContain("Kept the chat in Chat.tsx");
+  expect(existsSync(join(root, "AssistantScreen.tsx"))).toBe(false);
+  rmSync(root, { recursive: true, force: true });
 });

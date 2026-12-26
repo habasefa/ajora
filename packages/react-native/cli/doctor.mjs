@@ -148,16 +148,18 @@ function checkBabel({ root, usesExpo }) {
   const plugins = ["react-native-worklets/plugin", "react-native-reanimated/plugin"].filter(
     (plugin) => code.includes(plugin),
   );
-  if (plugins.length === 2 || (usesExpo && plugins.length > 0 && code.includes("babel-preset-expo"))) {
+  // Expo uses its preset without a config file too.
+  const isAdded = name ? code.includes("babel-preset-expo") : usesExpo;
+  if (plugins.length === 2 || (isAdded && plugins.length > 0)) {
     return failed(
       id,
       `${name} adds the Reanimated plugin a second time`,
-      usesExpo
+      isAdded
         ? `Remove ${plugins.join(" and ")} from ${name}: babel-preset-expo adds it`
         : "Keep only react-native-worklets/plugin (Reanimated 4) or react-native-reanimated/plugin (Reanimated 3)",
     );
   }
-  if (!usesExpo && plugins.length === 0) {
+  if (!isAdded && plugins.length === 0) {
     return failed(
       id,
       "The Reanimated plugin is missing",
@@ -235,7 +237,8 @@ function checkSecrets(env) {
 const withoutComments = (code) =>
   code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 
-function readSources(root) {
+/** The app's own code, without comments. */
+export function readSources(root) {
   const sources = [];
   const visit = (folder) => {
     for (const entry of readdirSync(folder, { withFileTypes: true })) {

@@ -11,9 +11,21 @@ export const library = readJson(
   fileURLToPath(new URL("../package.json", import.meta.url)),
 );
 
-/** Peer packages that the chat cannot do without. */
+/** Peer packages that add something. The chat works without them. */
+const EXTRAS = [
+  "expo-audio",
+  "expo-haptics",
+  "react-native-enriched-markdown",
+  "react-native-streamdown",
+];
+
+/**
+ * Peer packages that the chat cannot do without. For npm most of them are
+ * optional, because it would install the newest versions, and those do not fit
+ * an older React Native. `init` installs the ones that fit.
+ */
 export const requiredPeers = Object.keys(library.peerDependencies).filter(
-  (name) => !library.peerDependenciesMeta?.[name]?.optional,
+  (name) => !EXTRAS.includes(name),
 );
 
 /**

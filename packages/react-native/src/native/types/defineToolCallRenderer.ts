@@ -1,15 +1,9 @@
 import React from "react";
 import { z } from "zod";
-import { ReactToolCallRenderer } from "./react-tool-call-renderer";
-import { ToolCallStatus } from "../../core";
+import type { ReactToolCallRenderer } from "./react-tool-call-renderer";
+import type { AjoraSchema, ToolCallStatus } from "../../core";
+import type { SchemaOutput } from "../../core/schema";
 
-/**
- * Helper to define a type-safe tool call renderer entry.
- * - Accepts a single object whose keys match ReactToolCallRenderer's fields: { name, args, render, agentId? }.
- * - Derives `args` type from the provided Zod schema.
- * - Ensures the render function param type exactly matches ReactToolCallRenderer<T>["render"]'s param.
- * - For wildcard tools (name: "*"), args is optional and defaults to z.any()
- */
 type RenderProps<T> =
   | {
       name: string;
@@ -30,29 +24,29 @@ type RenderProps<T> =
       result: string;
     };
 
-// Overload for wildcard tools without args
+/**
+ * A renderer whose `args` have the type of the schema. The name "*" is for all
+ * tools without a renderer of their own.
+ */
 export function defineToolCallRenderer(def: {
   name: "*";
   render: (props: RenderProps<any>) => React.ReactElement;
   agentId?: string;
 }): ReactToolCallRenderer<any>;
 
-// Overload for regular tools with args
-export function defineToolCallRenderer<S extends z.ZodTypeAny>(def: {
+export function defineToolCallRenderer<S extends AjoraSchema<any>>(def: {
   name: string;
   args: S;
-  render: (props: RenderProps<z.infer<S>>) => React.ReactElement;
+  render: (props: RenderProps<SchemaOutput<S>>) => React.ReactElement;
   agentId?: string;
-}): ReactToolCallRenderer<z.infer<S>>;
+}): ReactToolCallRenderer<SchemaOutput<S>>;
 
-// Implementation
-export function defineToolCallRenderer<S extends z.ZodTypeAny>(def: {
+export function defineToolCallRenderer<S extends AjoraSchema<any>>(def: {
   name: string;
   args?: S;
   render: (props: any) => React.ReactElement;
   agentId?: string;
 }): ReactToolCallRenderer<any> {
-  // For wildcard tools, default to z.any() if no args provided
   const argsSchema = def.name === "*" && !def.args ? z.any() : def.args;
 
   return {

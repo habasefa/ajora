@@ -205,9 +205,10 @@ npx ajora init
 
 Then:
 
-1. In `babel.config.js`, add `"react-native-worklets/plugin"` as the last plugin.
-   For Reanimated 3 it is `"react-native-reanimated/plugin"`; never add both.
-   Expo apps need no change here.
+1. `install-expo-modules` sets `babel-preset-expo` in `babel.config.js`, which has
+   what Reanimated needs. If you keep another preset, add
+   `"react-native-worklets/plugin"` as the last plugin, or
+   `"react-native-reanimated/plugin"` for Reanimated 3.
 2. Set up the [icon font](https://github.com/oblador/react-native-vector-icons)
    for `@react-native-vector-icons/ionicons`.
 3. Run `npx pod-install` and build both apps again.

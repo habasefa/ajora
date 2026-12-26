@@ -1,3 +1,4 @@
+import type { AjoraVoiceInputProps } from "./voice";
 import type {
   AttachmentDraft,
   AttachmentRejection,
@@ -179,6 +180,11 @@ export interface AjoraChatInputProps {
   sendButton?: React.ReactElement;
   /** Custom stop button component */
   stopButton?: React.ReactElement;
+  /**
+   * Lets the user speak: `VoiceInput` of `@ajora/react-native/voice`, or your
+   * own component.
+   */
+  voiceInput?: React.ComponentType<AjoraVoiceInputProps>;
   /** Custom start transcribe button component */
   startTranscribeButton?: React.ReactElement;
   /** Recorder shown instead of the text input while `mode` is "transcribe" */

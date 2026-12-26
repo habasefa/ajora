@@ -40,6 +40,11 @@
       "react-native": "./src/native/index.ts",
       "default": "./lib/native/index.js"
     },
+    "./voice": {
+      "types": "./lib/voice/index.d.ts",
+      "react-native": "./src/voice/index.ts",
+      "default": "./lib/voice/index.js"
+    },
     "./package.json": "./package.json"
   },
   "types": "lib/native/index.d.ts",
@@ -79,6 +84,7 @@
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.4",
     "expo": "~54.0.31",
+    "expo-audio": "~1.1.0",
     "expo-clipboard": "^8.0.7",
     "expo-document-picker": "^14.0.7",
     "expo-file-system": "^19.0.21",
@@ -99,6 +105,7 @@
     "@react-native-vector-icons/ionicons": "^13.1.2 || ^14.0.0",
     "@shopify/flash-list": ">=2.0.0",
     "expo": "*",
+    "expo-audio": ">=1.1.0",
     "expo-clipboard": "*",
     "expo-document-picker": "*",
     "expo-file-system": "*",
@@ -114,6 +121,9 @@
     "react-native-streamdown": ">=0.1.0"
   },
   "peerDependenciesMeta": {
+    "expo-audio": {
+      "optional": true
+    },
     "expo-haptics": {
       "optional": true
     },

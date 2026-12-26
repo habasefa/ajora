@@ -12,6 +12,14 @@ export enum ToolCallStatus {
   Complete = "complete",
 }
 
+/** Speech, for the server to write down. */
+export interface AjoraRecording {
+  /** Base64. */
+  audio: string;
+  /** For example `audio/mp4`. */
+  mimeType: string;
+}
+
 export type AjoraRuntimeTransport = "rest" | "single";
 
 /** Extra information passed to a frontend tool handler. */

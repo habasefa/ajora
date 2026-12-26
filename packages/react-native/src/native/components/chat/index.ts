@@ -15,6 +15,8 @@ export {
   type AttachmentPreviewItem,
 } from "./AjoraChatInput";
 
+export type { AjoraVoiceInputProps } from "./input/voice";
+
 export {
   AjoraMentionSuggestions,
   type MentionSuggestion,

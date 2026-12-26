@@ -37,6 +37,10 @@ describe.each(["rest", "single"] as const)("@ajora/server, %s", (transport) => {
           return id ? { id } : null;
         },
         agents: { default: new HelloAgent() as never },
+        transcriptionService: {
+          transcribeFile: async ({ audioFile }) =>
+            `${audioFile.type}: ${await audioFile.text()}`,
+        },
       }),
       { basePath: "/api/ajora" },
     );
@@ -56,6 +60,13 @@ describe.each(["rest", "single"] as const)("@ajora/server, %s", (transport) => {
     );
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it("writes down what was said", async () => {
+    const audio = Buffer.from("hello").toString("base64");
+    expect(await core.transcribe({ audio, mimeType: "audio/mp4" })).toBe(
+      "audio/mp4: hello",
+    );
+  });
 
   it("answers, then has the chat in its history and list", async () => {
     const agent = core.getAgent("default")!;

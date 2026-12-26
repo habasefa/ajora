@@ -11,6 +11,11 @@ const runtime = new AjoraRuntime({
   // Your app signs its users in: replace this with `authenticate`.
   allowAnonymousInDevelopment: true,
   agents: { default: new DemoAgent({ pace }) },
+  // For the microphone in the app: send the audio to your provider instead.
+  transcriptionService: {
+    transcribeFile: async ({ size = 0 }) =>
+      `(${Math.round(size / 1000)} kB of speech)`,
+  },
 });
 
 const app = express();

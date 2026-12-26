@@ -129,6 +129,11 @@ export const AjoraChatDefaultLabels = {
   errorHistoryTitle: "Couldn't load this chat",
   errorNotSent: "Your message wasn't sent.",
   errorMessageUnavailable: "This message couldn't be displayed.",
+  voiceListeningLabel: "Listening",
+  voiceTranscribingLabel: "Writing down what you said…",
+  voiceNothingHeardError: "Nothing was heard. Try again closer to the phone.",
+  voiceMicrophoneError: "The microphone can't be used right now.",
+  voiceDeniedError: "Allow the microphone in Settings to speak your message.",
   errorRetry: "Try again",
   /** `{time}` becomes e.g. "45s" or "12 min". */
   errorRetryIn: "Try again in {time}",

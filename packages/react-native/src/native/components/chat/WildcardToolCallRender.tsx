@@ -87,7 +87,11 @@ export const WildcardToolCallRender = defineToolCallRenderer({
           }}
         >
           <View style={styles.rail}>
-            <View style={[styles.line, hasPrevious && line]} />
+            <View style={styles.space}>
+              {hasPrevious ? (
+                <View style={[styles.line, styles.fromAbove, line]} />
+              ) : null}
+            </View>
             <View style={styles.icon}>
               {isComplete || isStopped ? (
                 <AjoraIcon
@@ -105,7 +109,13 @@ export const WildcardToolCallRender = defineToolCallRenderer({
                 <ActivityIndicator size="small" color={colors.textSecondary} />
               )}
             </View>
-            <View style={[styles.line, (hasNext || isExpanded) && line]} />
+            <View style={styles.space}>
+              {hasNext || isExpanded ? (
+                <View
+                  style={[styles.line, !isExpanded && styles.toBelow, line]}
+                />
+              ) : null}
+            </View>
           </View>
           <Text
             style={[styles.name, { color: colors.textSecondary }]}
@@ -133,7 +143,7 @@ export const WildcardToolCallRender = defineToolCallRenderer({
         {isExpanded ? (
           <View style={styles.details}>
             <View style={styles.rail}>
-              <View style={[styles.line, line]} />
+              <View style={[styles.line, hasNext && styles.toBelow, line]} />
             </View>
             <View style={styles.sections}>
               <Section title={labels.toolCallArgumentsLabel} value={args} />
@@ -168,6 +178,9 @@ function Section({ title, value }: { title: string; value: unknown }) {
   );
 }
 
+/** Above and below the content of each message. */
+const MESSAGE_GAP = 6;
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
@@ -184,9 +197,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     width: 20,
   },
-  line: {
+  space: {
     flex: 1,
+    alignItems: "center",
+  },
+  line: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    alignSelf: "center",
     width: 1,
+  },
+  // Across the space between two messages.
+  fromAbove: {
+    top: -MESSAGE_GAP,
+  },
+  toBelow: {
+    bottom: -MESSAGE_GAP,
   },
   icon: {
     height: 22,

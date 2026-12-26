@@ -58,7 +58,7 @@ const SCRIPTS: {
         turn,
         "get_weather",
         { city: "Addis Ababa" },
-        JSON.stringify({ celsius: 21, sky: "clear" }),
+        JSON.stringify({ city: "Addis Ababa", celsius: 21, sky: "clear" }),
       );
       await say(turn, "It is **21 °C** and clear in Addis Ababa.");
     },
@@ -82,7 +82,8 @@ const SCRIPTS: {
       const toolCallId = callTool(turn, "delete_file", args);
       return [
         {
-          id: randomUUID(),
+          // Its answer then says which call it is for.
+          id: toolCallId,
           reason: "tool_approval",
           toolCallId,
           metadata: { toolName: "delete_file", args },
@@ -245,18 +246,12 @@ async function goOn(
   turn: Turn,
   resume: NonNullable<RunAgentInput["resume"]>,
 ): Promise<void> {
-  const { status, payload } = resume[0];
+  const { interruptId, status, payload } = resume[0];
   const answer = payload as { approved?: boolean; size?: string } | undefined;
-  // The call for the approval is still open.
-  const toolCallId = turn.input.messages
-    .flatMap((message) =>
-      message.role === "assistant" ? (message.toolCalls ?? []) : [],
-    )
-    .at(-1)?.id;
-  if (typeof answer?.approved === "boolean" && toolCallId) {
+  if (typeof answer?.approved === "boolean") {
     sendResult(
       turn,
-      toolCallId,
+      interruptId,
       answer.approved ? "Deleted" : "The user declined.",
     );
   }

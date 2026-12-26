@@ -51,51 +51,41 @@ function createRenderer(
       return aHasAgent ? -1 : 1;
     });
 
-  if (customMessageRenderers.length === 0) return null;
+  const Component = customMessageRenderers.find(({ render }) => render)?.render;
+  if (!Component) return null;
 
-  return function (params: UseRenderCustomMessagesParams) {
-    const { message, position } = params;
-    const runId = ajora.getRunIdForMessage(agentId, threadId, message.id)!;
+  // Every message asks for its place, so each run is gone through only once.
+  const runs = new Map<string | undefined, string[]>();
+  const messagesOfRun = (runId: string | undefined, messageId: string) => {
+    let ids = runs.get(runId);
+    if (!ids?.includes(messageId)) {
+      ids = (ajora.getAgent(agentId)?.messages ?? [])
+        .map(({ id }) => id)
+        .filter(
+          (id) => ajora.getRunIdForMessage(agentId, threadId, id) === runId,
+        );
+      runs.set(runId, ids);
+    }
+    return ids;
+  };
+
+  return function ({ message, position }: UseRenderCustomMessagesParams) {
     const agent = ajora.getAgent(agentId);
-    if (!agent) {
-      return null;
-    }
-
-    const messagesIdsInRun = agent.messages
-      .filter(
-        (msg) => ajora.getRunIdForMessage(agentId, threadId, msg.id) === runId,
-      )
-      .map((msg) => msg.id);
-
-    const messageIndex =
-      agent.messages.findIndex((msg) => msg.id === message.id) ?? 0;
-    const messageIndexInRun = Math.max(messagesIdsInRun.indexOf(message.id), 0);
-    const numberOfMessagesInRun = messagesIdsInRun.length;
-    const stateSnapshot = ajora.getStateByRun(agentId, threadId, runId);
-
-    let result = null;
-    for (const renderer of customMessageRenderers) {
-      if (!renderer.render) {
-        continue;
-      }
-      const Component = renderer.render;
-      result = (
-        <Component
-          key={`${runId}-${message.id}-${position}`}
-          message={message}
-          position={position}
-          runId={runId}
-          messageIndex={messageIndex}
-          messageIndexInRun={messageIndexInRun}
-          numberOfMessagesInRun={numberOfMessagesInRun}
-          agentId={agentId}
-          stateSnapshot={stateSnapshot}
-        />
-      );
-      if (result) {
-        break;
-      }
-    }
-    return result;
+    if (!agent) return null;
+    const runId = ajora.getRunIdForMessage(agentId, threadId, message.id)!;
+    const idsInRun = messagesOfRun(runId, message.id);
+    return (
+      <Component
+        key={`${runId}-${message.id}-${position}`}
+        message={message}
+        position={position}
+        runId={runId}
+        messageIndex={agent.messages.findIndex(({ id }) => id === message.id)}
+        messageIndexInRun={Math.max(idsInRun.indexOf(message.id), 0)}
+        numberOfMessagesInRun={idsInRun.length}
+        agentId={agentId}
+        stateSnapshot={ajora.getStateByRun(agentId, threadId, runId)}
+      />
+    );
   };
 }

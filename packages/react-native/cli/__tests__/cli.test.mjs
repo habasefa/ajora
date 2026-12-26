@@ -157,6 +157,8 @@ describe("doctor", () => {
       `module.exports = { presets: ["babel-preset-expo"], ${plugin} };`;
     write("babel.config.js", config('plugins: ["react-native-worklets/plugin"]'));
     expect(await problems()).toMatchObject([{ id: "babel", status: "failed" }]);
+    write("babel.config.js", config('plugins: [["react-native-worklets/plugin", { bundleMode: true }]]'));
+    expect(await problems()).toEqual([]);
     write("babel.config.js", config("\n// react-native-worklets/plugin\n"));
     expect(await problems()).toEqual([]);
   });

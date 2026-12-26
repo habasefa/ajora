@@ -146,7 +146,8 @@ function checkBabel({ root, usesExpo }) {
   );
   const code = name ? withoutComments(readFileSync(join(root, name), "utf8")) : "";
   const plugins = ["react-native-worklets/plugin", "react-native-reanimated/plugin"].filter(
-    (plugin) => code.includes(plugin),
+    // With options, it is there on purpose, for example for Bundle Mode.
+    (plugin) => new RegExp(`${plugin}["'](?!\\s*,\\s*\\{)`).test(code),
   );
   // Expo uses its preset without a config file too.
   const isAdded = name ? code.includes("babel-preset-expo") : usesExpo;
@@ -159,7 +160,7 @@ function checkBabel({ root, usesExpo }) {
         : "Keep only react-native-worklets/plugin (Reanimated 4) or react-native-reanimated/plugin (Reanimated 3)",
     );
   }
-  if (!isAdded && plugins.length === 0) {
+  if (!isAdded && !/react-native-(worklets|reanimated)\/plugin/.test(code)) {
     return failed(
       id,
       "The Reanimated plugin is missing",

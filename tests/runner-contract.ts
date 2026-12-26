@@ -571,6 +571,35 @@ export function describeRunner(
         expect(messages[2]).toMatchObject({ content: "found" });
       });
 
+      it("keeps cards as they were last, and shows them to no model", async () => {
+        const card = { messageId: "card", activityType: "weather" };
+        const run = await start(
+          runner,
+          (emit) => {
+            say(emit, "a", "Here");
+            const content = { sky: "?" };
+            emit({ type: EventType.ACTIVITY_SNAPSHOT, ...card, content });
+            const patch = [{ op: "replace", path: "/sky", value: "clear" }];
+            emit({ type: EventType.ACTIVITY_DELTA, ...card, patch });
+          },
+          turn("1"),
+        );
+        await run.done;
+        const { messages } = await history();
+        expect(messages.map(({ role }) => role)).toEqual([
+          "user",
+          "assistant",
+          "activity",
+        ]);
+        expect(messages[2]).toMatchObject({ content: { sky: "clear" } });
+        const { agent } = await answer(other, turn("2"));
+        expect(agent.input!.messages.map(({ role }) => role)).toEqual([
+          "user",
+          "assistant",
+          "user",
+        ]);
+      });
+
       it("has nothing before a message that does not exist", async () => {
         await answer(runner, turn("1"));
         expect(await history({ beforeMessageId: "gone" })).toEqual({

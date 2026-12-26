@@ -77,6 +77,8 @@ export interface CollectedMessage {
   generated: boolean;
 }
 
+const GENERATED_ROLES = new Set(["assistant", "tool", "activity"]);
+
 /**
  * The messages of these runs, each once, where it was first seen.
  *
@@ -90,8 +92,7 @@ export function collectMessages(runs: ContextRun[]): CollectedMessage[] {
   const byId = new Map<string, CollectedMessage>();
   const add = (message: Message, generated: boolean) => {
     if (typeof message.id !== "string") return;
-    const replaces =
-      generated && (message.role === "assistant" || message.role === "tool");
+    const replaces = generated && GENERATED_ROLES.has(message.role);
     // Setting a key again keeps its place in the map.
     if (replaces || !byId.has(message.id)) {
       byId.set(message.id, { message, generated });

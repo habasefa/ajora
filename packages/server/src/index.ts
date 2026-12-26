@@ -9,4 +9,5 @@ export * from "./runtime/runtime";
 export * from "./runtime/server-agent";
 export { TranscriptionErrors } from "./runtime/transcription-errors";
 export * from "./runtime/transcription-service";
+export { SOURCES_ACTIVITY, type Source } from "./conversation/sources";
 export type { ImagePolicy } from "./conversation/images";

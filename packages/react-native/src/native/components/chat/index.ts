@@ -125,6 +125,9 @@ export { AjoraPopup, type AjoraPopupProps } from "./AjoraPopup";
 
 export { WildcardToolCallRender } from "./WildcardToolCallRender";
 
+export { AjoraChatSources, type AjoraChatSourcesProps } from "./AjoraChatSources";
+export { SOURCES_ACTIVITY, type AjoraSource } from "../../lib/sources";
+
 // Chat Empty State
 export {
   AjoraChatEmptyState,

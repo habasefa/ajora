@@ -6,7 +6,11 @@ import {
   type Message,
   type RunAgentInput,
 } from "@ag-ui/client";
-import type { RunBinding, ServerAgent } from "@ajora/server";
+import {
+  SOURCES_ACTIVITY,
+  type RunBinding,
+  type ServerAgent,
+} from "@ajora/server";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Observable } from "rxjs";
@@ -71,6 +75,23 @@ const SCRIPTS: {
       await useTool(turn, "read_page", { page: 1 }, "Coffee is from Ethiopia.");
       await useTool(turn, "read_page", { page: 2 }, "Error: No such page");
       await say(turn, "Coffee comes from Ethiopia. One page was missing.");
+      turn.send({
+        type: EventType.ACTIVITY_SNAPSHOT,
+        messageId: randomUUID(),
+        activityType: SOURCES_ACTIVITY,
+        content: {
+          sources: [
+            {
+              title: "Coffee",
+              url: "https://en.wikipedia.org/wiki/Coffee",
+            },
+            {
+              title: "Coffee production in Ethiopia",
+              url: "https://en.wikipedia.org/wiki/Coffee_production_in_Ethiopia",
+            },
+          ],
+        },
+      });
     },
   },
   {

@@ -20,6 +20,8 @@ import {
 } from "../../providers/AjoraChatConfigurationProvider";
 import { renderSlot, WithSlots } from "../../lib/slots";
 import AjoraChatToolCallsView from "./AjoraChatToolCallsView";
+import { AjoraChatSources } from "./AjoraChatSources";
+import { sourcesOf } from "../../lib/sources";
 import AjoraChatThoughtsBubble from "./AjoraChatThoughtsBubble";
 import { useAjoraTheme } from "../../providers/AjoraThemeProvider";
 import type { AjoraAssistantMessage } from "../../types/thinking";
@@ -42,6 +44,8 @@ export type AjoraChatAssistantMessageProps = WithSlots<
     regenerateButton: typeof AjoraChatAssistantMessage.RegenerateButton;
     toolCallsView: typeof AjoraChatToolCallsView;
     thoughtsBubble: typeof AjoraChatThoughtsBubble;
+    /** What the answer is based on, when the agent says so. */
+    sourcesView: typeof AjoraChatSources;
   },
   {
     onThumbsUp?: (message: AssistantMessage) => void;
@@ -163,6 +167,18 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({
   );
 };
 
+/** Whether the agent wrote more after this, for example after a tool call. */
+function isAnswerContinued(
+  messages: Message[] = [],
+  { id }: AssistantMessage,
+): boolean {
+  const index = messages.findIndex((message) => message.id === id);
+  const next = messages
+    .slice(index + 1)
+    .find(({ role }) => role === "assistant" || role === "user");
+  return index !== -1 && next?.role === "assistant";
+}
+
 // ============================================================================
 // Main Component
 // ============================================================================
@@ -192,6 +208,7 @@ export function AjoraChatAssistantMessage({
   regenerateButton,
   toolCallsView,
   thoughtsBubble,
+  sourcesView,
   textRenderer,
   onLinkPress,
   children,
@@ -248,11 +265,7 @@ export function AjoraChatAssistantMessage({
 
   const hasContent = !!(message.content && message.content.trim().length > 0);
 
-  // Calculate if this is the last message in a sequence of assistant messages
-  const messageIndex = messages?.findIndex((m) => m.id === message.id) ?? -1;
-  const nextMessage =
-    messageIndex >= 0 ? messages?.[messageIndex + 1] : undefined;
-  const isLastInSequence = !nextMessage || nextMessage.role !== "assistant";
+  const isLastInSequence = !isAnswerContinued(messages, message);
 
   const shouldShowToolbar =
     toolbarVisible && hasContent && isLastInSequence && !isRunning;
@@ -404,6 +417,12 @@ export function AjoraChatAssistantMessage({
     { thinking: isStreaming ? undefined : persistedThinking },
   );
 
+  const sources = sourcesOf(messages ?? [], message.id);
+  const boundSourcesView = renderSlot(sourcesView, AjoraChatSources, {
+    sources,
+    onLinkPress,
+  });
+
   // ========================================================================
   // Render with Children
   // ========================================================================
@@ -416,6 +435,7 @@ export function AjoraChatAssistantMessage({
           toolbar: boundToolbar,
           toolCallsView: boundToolCallsView,
           thoughtsBubble: boundThoughtsBubble,
+          sourcesView: boundSourcesView,
           copyButton: boundCopyButton,
           thumbsUpButton: boundThumbsUpButton,
           thumbsDownButton: boundThumbsDownButton,
@@ -444,6 +464,7 @@ export function AjoraChatAssistantMessage({
       {boundThoughtsBubble}
       {hasContent && boundMarkdownRenderer}
       {boundToolCallsView}
+      {sources.length > 0 && boundSourcesView}
       {shouldShowToolbar && boundToolbar}
     </View>
   );

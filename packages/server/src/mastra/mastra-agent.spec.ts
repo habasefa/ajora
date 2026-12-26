@@ -173,6 +173,31 @@ describe("events", () => {
     ).toEqual([ids[0]]);
   });
 
+  it("lists each source once, below the answer", async () => {
+    const source = (url: string, title?: string): Part => ({
+      type: "source",
+      payload: { id: "s", url, title },
+    });
+    const { agent } = local([
+      source("https://a.example", "A"),
+      text("Found it."),
+      source("https://a.example", "A"),
+      source("https://b.example"),
+      finish,
+    ]);
+    const events = await run(agent);
+    expect(events.at(-2)).toMatchObject({
+      type: EventType.ACTIVITY_SNAPSHOT,
+      activityType: "ajora.sources",
+      content: {
+        sources: [
+          { title: "A", url: "https://a.example" },
+          { title: "https://b.example", url: "https://b.example" },
+        ],
+      },
+    });
+  });
+
   it("answers for a tool that threw, without the cause", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const [call] = tool("c1");

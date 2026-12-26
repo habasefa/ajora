@@ -99,7 +99,7 @@ async function copyRun(
        ON CONFLICT (thread_id, message_id) DO UPDATE
          SET message = EXCLUDED.message, generated = EXCLUDED.generated
          WHERE EXCLUDED.message_id = $3::text OR (EXCLUDED.generated
-           AND EXCLUDED.message->>'role' IN ('assistant', 'tool'))`,
+           AND EXCLUDED.message->>'role' IN ('assistant', 'tool', 'activity'))`,
     [threadId, toJson(collectMessages([run])), question ?? null],
   );
 }

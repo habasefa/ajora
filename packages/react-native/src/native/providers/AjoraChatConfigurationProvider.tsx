@@ -49,6 +49,7 @@ export const AjoraChatDefaultLabels = {
    */
   toolNames: {} as Record<string, string>,
   toolCallRunningLabel: "Running",
+  sourcesLabel: "Sources",
   toolCallCompleteLabel: "Done",
   toolCallFailedLabel: "Failed",
   toolCallArgumentsLabel: "Arguments",

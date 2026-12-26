@@ -91,7 +91,8 @@ export function toShownMessages(messages: readonly Message[]): Message[] {
       continue;
     }
     let next = message;
-    if (reasoning.length > 0) {
+    // A card may come between what the agent thought and what it says.
+    if (reasoning.length > 0 && message.role !== "activity") {
       if (message.role === "assistant") next = addThinking(message, reasoning);
       reasoning = [];
     }

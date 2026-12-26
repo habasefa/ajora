@@ -361,3 +361,49 @@ it("shows a tool as stopped when nothing works on it any more", async () => {
   await renderChat({ labels: { toolNames: { search_web: "Suche im Web" } } });
   screen.getByLabelText("Suche im Web, Stopped");
 });
+
+describe("what an answer is based on", () => {
+  const sources = (list: unknown) =>
+    ({
+      type: "ACTIVITY_SNAPSHOT",
+      messageId: "s",
+      activityType: "ajora.sources",
+      content: { sources: list },
+      replace: true,
+    }) as unknown as BaseEvent;
+
+  it("is listed below it, and opens", async () => {
+    agent.script = (run) =>
+      of(
+        started(run),
+        ...says("a", "Coffee is from Ethiopia"),
+        sources([
+          { title: "Coffee", url: "https://www.example.com/coffee" },
+          { title: "notes.pdf" },
+          { url: "https://no.title" },
+        ]),
+        finished(run),
+      );
+    const onLinkPress = vi.fn();
+    await renderChat({
+      messageView: { assistantMessage: { onLinkPress } },
+    });
+    await send("Where is it from?");
+    // The toolbar still belongs to the answer.
+    screen.getByLabelText("Copy");
+    expect(screen.queryByText("notes.pdf")).toBeNull();
+    await pressText("Sources · 2");
+    screen.getByText("example.com");
+    await pressText("Coffee");
+    expect(onLinkPress).toHaveBeenCalledWith("https://www.example.com/coffee");
+  });
+
+  it("is left out when it cannot be read", async () => {
+    agent.script = (run) =>
+      of(started(run), ...says("a", "Hi"), sources("?"), finished(run));
+    await renderChat();
+    await send("Hello");
+    screen.getByText("Hi");
+    expect(screen.queryByText(/Sources/)).toBeNull();
+  });
+});

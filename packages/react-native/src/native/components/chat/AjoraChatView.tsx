@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Pressable,
   ActivityIndicator,
+  I18nManager,
   Keyboard,
   Platform,
   StatusBar,
@@ -243,6 +244,8 @@ function AjoraChatViewInner({
 
   // Null without a provider, which only `safeAreaEdges` needs.
   const insets = React.useContext(SafeAreaInsetsContext);
+  // The sides of the screen, which styles swap for right-to-left languages.
+  const isSwapped = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL;
   const insetOf = (edge: "top" | "right" | "bottom" | "left") =>
     safeAreaEdges?.includes(edge) ? (insets?.[edge] ?? 0) : 0;
   const topInset = insetOf("top");
@@ -631,9 +634,9 @@ function AjoraChatViewInner({
         {
           backgroundColor: theme.colors.background,
           paddingTop: topInset,
-          paddingRight: insetOf("right"),
+          [isSwapped ? "paddingLeft" : "paddingRight"]: insetOf("right"),
           paddingBottom,
-          paddingLeft: insetOf("left"),
+          [isSwapped ? "paddingRight" : "paddingLeft"]: insetOf("left"),
         },
         style,
       ]}

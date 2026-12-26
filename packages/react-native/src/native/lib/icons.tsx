@@ -1,4 +1,5 @@
 import React, { createContext, useContext } from "react";
+import { I18nManager, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons/static";
 import type { IconFamily } from "../../core";
 
@@ -38,8 +39,21 @@ export interface AjoraIconProps {
   color?: string;
 }
 
+/** Arrows for "next" and "back" point the other way in Arabic or Hebrew. */
+const DIRECTIONAL = /-(back|forward)(-outline|-sharp)?$/;
+const mirrored = { transform: [{ scaleX: -1 }] };
+
 /** Draws an icon from any family that the app gave to `AjoraProvider`. */
-export function AjoraIcon({
+export function AjoraIcon(props: AjoraIconProps) {
+  const icon = <Glyph {...props} />;
+  return I18nManager.isRTL && DIRECTIONAL.test(props.name) ? (
+    <View style={mirrored}>{icon}</View>
+  ) : (
+    icon
+  );
+}
+
+function Glyph({
   name,
   family = "Ionicons",
   size,

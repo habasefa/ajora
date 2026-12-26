@@ -390,7 +390,7 @@ export namespace AjoraChatEmptyState {
 
         {/* Arrow indicator */}
         <View style={styles.suggestionArrow}>
-          <Ionicons
+          <AjoraIcon
             name="chevron-forward"
             size={16}
             color={colors?.suggestionArrow}

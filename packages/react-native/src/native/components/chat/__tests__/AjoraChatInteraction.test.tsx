@@ -407,3 +407,13 @@ describe("what an answer is based on", () => {
     expect(screen.queryByText(/Sources/)).toBeNull();
   });
 });
+
+it("starts a new conversation empty, also with an agent that had another", async () => {
+  agent.script = (run) => of(started(run), ...says("a", "Hello"), finished(run));
+  await renderChat({ threadId: "one" });
+  await send("Hi");
+  cleanup();
+  await renderChat({ threadId: "two" });
+  expect(agent.threadId).toBe("two");
+  expect(screen.queryByText("Hello")).toBeNull();
+});

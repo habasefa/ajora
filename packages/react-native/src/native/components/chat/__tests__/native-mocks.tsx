@@ -73,6 +73,7 @@ class AnimatedValue {
 const animation = () => ({ start() {}, stop() {}, reset() {} });
 
 export const reactNative = {
+  I18nManager: { isRTL: false, doLeftAndRightSwapInRTL: true },
   View: box("div"),
   Text: box("span"),
   Image: () => null,

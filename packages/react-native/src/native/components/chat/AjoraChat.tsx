@@ -42,6 +42,7 @@ import {
   dropFailedAnswer,
   untilLastQuestion,
 } from "../../lib/regenerate-slice";
+import { showThread } from "../../lib/show-thread";
 import { getUserMessageText, toPlainMentions } from "../../lib/message-text";
 import { ChatSheetProvider } from "../sheets/SheetHost";
 import UserMessageActionSheet from "../sheets/UserMessageActionSheet";
@@ -403,7 +404,7 @@ function AjoraChatInner({
       return;
     }
 
-    agent.threadId = resolvedThreadId;
+    showThread(agent, resolvedThreadId);
     setFailure(null);
     const connection = connectToLiveAnswer();
     let isCurrent = true;

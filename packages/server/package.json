@@ -1,6 +1,6 @@
 {
   "name": "@ajora/server",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "The server for @ajora/react-native: runs AG-UI agents, streams their answers and guards every chat.",
   "keywords": [
     "ag-ui",

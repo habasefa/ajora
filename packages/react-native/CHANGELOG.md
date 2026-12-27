@@ -6,6 +6,31 @@ project follows [semantic versioning](https://semver.org) from 1.0 on.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-27
+
+### Added
+
+- The types `Interrupt`, `ThreadRecord` and `CreateThreadRequest` are exported. `useInterrupts`
+  and `useThreads` already returned or took them.
+
+### Fixed
+
+- The question for an approval uses the name that `labels.toolNames` gives a tool.
+- `npx ajora skill` removes guides that the new version no longer has.
+- The skill for coding agents says what `npx ajora doctor --json` really reports for a failed
+  check, and covers every guide.
+
+### Documentation
+
+- A new README, which npm shows on the page of the package.
+- New guides: [server](../../docs/server.md), [Postgres](../../docs/postgres.md),
+  [approvals](../../docs/approvals.md), [attachments](../../docs/attachments.md),
+  [threads](../../docs/threads.md), [offline](../../docs/offline-and-resume.md),
+  [localization and accessibility](../../docs/localization-and-accessibility.md) and
+  [performance](../../docs/performance.md).
+- The guides said that the steps of an agent are one line that opens to a list. Each step has a
+  line of its own, which opens to its arguments and result.
+
 ## [1.0.1] - 2026-12-27
 
 The first stable release: from here on, a breaking change comes with a new major

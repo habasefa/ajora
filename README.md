@@ -8,8 +8,8 @@
 
 </div>
 
-> **Experimental:** Ajora is pre-1.0. APIs may change between minor releases, so
-> pin a version and read its changelog before upgrading.
+Ajora follows [semantic versioning](https://semver.org): what can break your app only
+comes in a major version.
 
 | Package                                        | What it does                                                        |
 | ---------------------------------------------- | ------------------------------------------------------------------- |
@@ -21,13 +21,34 @@ They talk [AG-UI](https://docs.ag-ui.com/), an open protocol, so each side also
 works alone: the app with any CopilotKit-compatible runtime, the server with any
 AG-UI client.
 
-## Start here
+## Start
 
-1. [Set up the server](packages/server/README.md) with your agent.
-2. [Add the chat to your app](docs/getting-started.md).
-3. [Customize the chat](docs/chat-ui.md), or browse [all guides](docs/README.md).
+In an Expo app:
 
-The [example app](example-app) is the smallest complete setup of the app side.
+```bash
+npx expo install @ajora/react-native
+npx ajora init
+npx expo run:android # or run:ios
+```
+
+That is a chat that answers from a script on the phone, without a server, model or
+key. With your own agent it becomes:
+
+```tsx
+import { Ajora } from "@ajora/react-native";
+
+export default function AssistantScreen() {
+  return <Ajora url="https://example.com/api/ajora" />;
+}
+```
+
+1. [Add it to your app](docs/getting-started.md).
+2. [Run your agent](packages/server/README.md) on a server.
+3. [Change how it looks](docs/chat-ui.md), or [draw it yourself](docs/own-ui.md).
+
+[All guides](docs/README.md) · [Example app](example-app): one chat in three looks
+
+Using a coding agent? `npx ajora skill` teaches it Ajora.
 
 ## Contributing
 

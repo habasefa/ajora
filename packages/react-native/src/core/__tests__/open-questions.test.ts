@@ -43,6 +43,74 @@ it("lets the user go on without answering a question of the agent", async () => 
   );
 });
 
+describe("an answer to a question of the agent", () => {
+  const interrupts = [{ id: "i", reason: "approval", toolCallId: "call" }];
+  const resume = [
+    { interruptId: "i", status: "resolved" as const, payload: { approved: true } },
+  ];
+  const bodyOf = (request: number) =>
+    JSON.parse(fetchMock.mock.calls[request]![1].body);
+
+  beforeEach(() => {
+    agent.setMessages([
+      { id: "q", role: "user", content: "Pay" },
+      {
+        id: "m",
+        role: "assistant",
+        content: "",
+        toolCalls: [
+          {
+            id: "call",
+            type: "function",
+            function: { name: "pay", arguments: "{}" },
+          },
+        ],
+      },
+    ]);
+    agent.pendingInterrupts = interrupts;
+  });
+
+  it("goes to the server, which then no longer waits", async () => {
+    await core.runAgent({ agent, resume });
+    expect(bodyOf(0).resume).toEqual(resume);
+    expect(agent.pendingInterrupts).toEqual([]);
+    expect(agent.messages).toHaveLength(2);
+  });
+
+  it("can be given again when the server was not reached", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Network request failed"));
+    await expect(core.runAgent({ agent, resume })).rejects.toThrow();
+    expect(agent.pendingInterrupts).toEqual(interrupts);
+  });
+
+  it("is too late once the server closed the question", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { error: { code: "INTERRUPT_NOT_OPEN", message: "Closed" } },
+        { status: 409 },
+      ),
+    );
+    await expect(core.runAgent({ agent, resume })).rejects.toThrow();
+    expect(agent.pendingInterrupts).toEqual([]);
+    expect(agent.messages.at(-1)).toMatchObject({
+      role: "tool",
+      toolCallId: "call",
+    });
+  });
+
+  it("is not needed to go on, and the tool then has not run", async () => {
+    agent.addMessage({ id: "q2", role: "user", content: "Never mind" });
+    await core.runAgent({ agent });
+    expect(agent.messages.map(({ role }) => role)).toEqual([
+      "user",
+      "assistant",
+      "tool",
+      "user",
+    ]);
+    expect(agent.messages[2]!.content).toMatch(/^Error:/);
+  });
+});
+
 it("does not show reasoning twice when history names it differently", async () => {
   const thought = (id: string): Message => ({
     id,

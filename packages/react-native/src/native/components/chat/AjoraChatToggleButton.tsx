@@ -6,6 +6,7 @@ import {
   ViewStyle,
   Animated,
 } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import Ionicons from "@react-native-vector-icons/ionicons/static";
 import { useAjoraTheme } from "../../providers/AjoraThemeProvider";
 import { renderSlot, SlotValue } from "../../lib/slots";
@@ -55,14 +56,19 @@ export const AjoraChatToggleButton = React.forwardRef<
 
   const rotation = React.useRef(new Animated.Value(0)).current;
 
+  const isReducedMotion = useReducedMotion();
   React.useEffect(() => {
+    if (isReducedMotion) {
+      rotation.setValue(isOpen ? 1 : 0);
+      return;
+    }
     Animated.spring(rotation, {
       toValue: isOpen ? 1 : 0,
       useNativeDriver: true,
       tension: 50,
       friction: 7,
     }).start();
-  }, [isOpen, rotation]);
+  }, [isOpen, isReducedMotion, rotation]);
 
   const handlePress = () => {
     if (disabled) return;

@@ -4,6 +4,8 @@ import { AjoraCoreErrorCode } from "../../../core";
 import type { AjoraAssistantMessage } from "../../types/thinking";
 import { toShownMessages } from "../../lib/shown-messages";
 import { renderSlot, shallowEqual, WithSlots } from "../../lib/slots";
+import { isSources, sourcesOf } from "../../lib/sources";
+import { continuesBelow } from "./AjoraChatToolCallsView";
 import AjoraChatAssistantMessage from "./AjoraChatAssistantMessage";
 import AjoraChatUserMessage from "./AjoraChatUserMessage";
 import AjoraChatThinkingIndicator from "./AjoraChatThinkingIndicator";
@@ -91,6 +93,12 @@ const MemoizedAssistantMessage = React.memo(
     if (prevProps.message.content !== nextProps.message.content) return false;
     if (prevProps.message.thinking !== nextProps.message.thinking) return false;
     if (prevProps.isCutOff !== nextProps.isCutOff) return false;
+    if (
+      sourcesOf(prevProps.messages, prevProps.message.id) !==
+      sourcesOf(nextProps.messages, nextProps.message.id)
+    ) {
+      return false;
+    }
 
     const prevToolCalls = prevProps.message.toolCalls;
     const nextToolCalls = nextProps.message.toolCalls;
@@ -108,6 +116,12 @@ const MemoizedAssistantMessage = React.memo(
     }
 
     if (prevToolCalls && prevToolCalls.length > 0) {
+      if (
+        continuesBelow(prevProps.messages, prevProps.message) !==
+        continuesBelow(nextProps.messages, nextProps.message)
+      ) {
+        return false;
+      }
       const toolCallIds = new Set(prevToolCalls.map((tc) => tc.id));
 
       const prevToolResults = prevProps.messages.filter(
@@ -211,7 +225,7 @@ const MemoizedCustomMessage = React.memo(
     if (prevProps.position !== nextProps.position) return false;
     if (prevProps.message.content !== nextProps.message.content) return false;
     if (prevProps.message.role !== nextProps.message.role) return false;
-    return true;
+    return prevProps.renderCustomMessage === nextProps.renderCustomMessage;
   },
 );
 
@@ -384,6 +398,8 @@ export function useRenderMessage({
           ),
         );
       } else if (message.role === "activity") {
+        // They are part of the answer above.
+        if (isSources(message)) return null;
         parts.push(
           guard(
             message.id,

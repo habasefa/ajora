@@ -127,6 +127,28 @@ export function describeRunner(
         ]);
       });
 
+      it("answers a question that was edited, and forgets the old one", async () => {
+        await answer(runner, turn("1"));
+        await answer(runner, turn("2"));
+        await history();
+        await answer(runner, turn("3"));
+        const messages = [
+          { id: `u-${id("2")}`, role: "user" as const, content: "Edited" },
+        ];
+        const { agent } = await answer(other, turn("4", { messages }));
+        expect(idsOf(agent.input!.messages)).toEqual(["u-1", "a-1", "u-2"]);
+        expect(agent.input!.messages.at(-1)!.content).toBe("Edited");
+
+        const stored = (await history()).messages;
+        expect(idsOf(stored)).toEqual(["u-1", "a-1", "u-2", "a-4"]);
+        expect(stored[2]!.content).toBe("Edited");
+
+        const next = await answer(runner, turn("5"));
+        expect(
+          next.agent.input!.messages.map(({ content }) => content),
+        ).toContain("Edited");
+      });
+
       it("lets tools read the user and the stored chat", async () => {
         await answer(runner, turn("1"));
         const { agent } = await answer(runner, turn("2"));
@@ -547,6 +569,35 @@ export function describeRunner(
           "assistant",
         ]);
         expect(messages[2]).toMatchObject({ content: "found" });
+      });
+
+      it("keeps cards as they were last, and shows them to no model", async () => {
+        const card = { messageId: "card", activityType: "weather" };
+        const run = await start(
+          runner,
+          (emit) => {
+            say(emit, "a", "Here");
+            const content = { sky: "?" };
+            emit({ type: EventType.ACTIVITY_SNAPSHOT, ...card, content });
+            const patch = [{ op: "replace", path: "/sky", value: "clear" }];
+            emit({ type: EventType.ACTIVITY_DELTA, ...card, patch });
+          },
+          turn("1"),
+        );
+        await run.done;
+        const { messages } = await history();
+        expect(messages.map(({ role }) => role)).toEqual([
+          "user",
+          "assistant",
+          "activity",
+        ]);
+        expect(messages[2]).toMatchObject({ content: { sky: "clear" } });
+        const { agent } = await answer(other, turn("2"));
+        expect(agent.input!.messages.map(({ role }) => role)).toEqual([
+          "user",
+          "assistant",
+          "user",
+        ]);
       });
 
       it("has nothing before a message that does not exist", async () => {

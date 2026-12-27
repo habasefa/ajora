@@ -48,6 +48,16 @@ export default [
     },
   },
   {
+    files: ["packages/react-native/cli/**"],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ["AbortController", "AbortSignal", "TextDecoder", "URL", "console", "fetch", "process", "setTimeout"].map(
+          (name) => [name, "readonly"],
+        ),
+      ),
+    },
+  },
+  {
     files: ["**/scripts/**", "*.{js,cjs,mjs}"],
     languageOptions: { globals: { console: "readonly", process: "readonly", module: "writable" } },
   },

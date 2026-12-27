@@ -54,23 +54,21 @@ describe("useRenderCustomMessages", () => {
     expect(result.current).toBeNull();
   });
 
-  it("returns a render function when config exists", () => {
-    mockUseAjora.mockReturnValue({ ajora: makeMockAjora() });
+  it("keeps its render function, so that rows are not drawn again", () => {
+    const ajora = makeMockAjora([{ render: () => <span>custom</span> }]);
+    mockUseAjora.mockReturnValue({ ajora });
 
-    const { result } = renderHook(() => useRenderCustomMessages());
-    expect(typeof result.current).toBe("function");
+    const { result, rerender } = renderHook(() => useRenderCustomMessages());
+    const first = result.current;
+    expect(typeof first).toBe("function");
+    rerender();
+    expect(result.current).toBe(first);
   });
 
-  it("returns null from render function when no renderers registered", () => {
+  it("returns null when no renderers are registered", () => {
     mockUseAjora.mockReturnValue({ ajora: makeMockAjora([]) });
-
     const { result } = renderHook(() => useRenderCustomMessages());
-    const rendered = result.current!({
-      message: { id: "msg-1", role: "user", content: "" },
-      position: "before",
-    });
-
-    expect(rendered).toBeNull();
+    expect(result.current).toBeNull();
   });
 
   it("returns null when agent is not found", () => {
@@ -173,12 +171,7 @@ describe("useRenderCustomMessages", () => {
       });
 
       const { result } = renderHook(() => useRenderCustomMessages());
-      const rendered = result.current!({
-        message: { id: "msg-1", role: "user", content: "" },
-        position: "before",
-      });
-
-      expect(rendered).toBeNull();
+      expect(result.current).toBeNull();
     });
 
     it("prefers agent-specific renderer over global", () => {

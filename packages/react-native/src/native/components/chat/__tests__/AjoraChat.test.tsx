@@ -165,7 +165,7 @@ describe("bottom sheets", () => {
 
     longPress("hello");
 
-    expect(screen.getByText("Message Options")).toBeTruthy();
+    expect(screen.getByText("Regenerate answer")).toBeTruthy();
   });
 
   it("keeps using the app's own provider when there is one", async () => {
@@ -203,7 +203,7 @@ describe("bottom sheets", () => {
 
     fireEvent.click(screen.getByText("options"));
 
-    expect(screen.getByText("Message Options")).toBeTruthy();
+    expect(screen.getByText("Regenerate answer")).toBeTruthy();
   });
 });
 
@@ -481,7 +481,7 @@ describe("failed sends", () => {
     pick.deniedPermission = permission;
     try {
       await renderChat(<App provider={{ uploadAttachment: vi.fn() }} />);
-      fireEvent.click(screen.getByLabelText("Add attachment"));
+      fireEvent.click(screen.getByLabelText("Add photos or files"));
       await act(async () => {
         fireEvent.click(screen.getByLabelText("Files"));
       });
@@ -508,7 +508,7 @@ describe("failed sends", () => {
     ];
     const uploadAttachment = vi.fn(async () => ({ url: "https://cdn.example/a.pdf" }));
     await renderChat(<App provider={{ uploadAttachment }} />);
-    fireEvent.click(screen.getByLabelText("Add attachment"));
+    fireEvent.click(screen.getByLabelText("Add photos or files"));
     await act(async () => {
       fireEvent.click(screen.getByLabelText("Files"));
     });
@@ -943,7 +943,7 @@ describe("copying a user message", () => {
     await renderChat(<App />);
     fireEvent.contextMenu(screen.getByText("look at this"));
     await act(async () => {
-      fireEvent.click(screen.getByText("Copy Message"));
+      fireEvent.click(screen.getByText("Copy"));
     });
     expect(Clipboard.setStringAsync).toHaveBeenLastCalledWith("look at this");
   });
@@ -954,7 +954,7 @@ describe("copying a user message", () => {
 
     fireEvent.contextMenu(screen.getByText("ask @Ada {x}"));
     await act(async () => {
-      fireEvent.click(screen.getByText("Copy Message"));
+      fireEvent.click(screen.getByText("Copy"));
     });
 
     expect(Clipboard.setStringAsync).toHaveBeenLastCalledWith("ask @Ada {x}");
@@ -1143,7 +1143,7 @@ describe("failed uploads", () => {
         labels={{ attachmentRetryLabel: "Send file again" }}
       />,
     );
-    fireEvent.click(screen.getByLabelText("Add attachment"));
+    fireEvent.click(screen.getByLabelText("Add photos or files"));
     await act(async () => {
       fireEvent.click(screen.getByLabelText("Files"));
     });
@@ -1204,7 +1204,7 @@ describe("chat options", () => {
     const onStop = vi.fn();
     await renderChat(<App inputProps={{ isRunning: true, onStop }} />);
 
-    fireEvent.click(screen.getByLabelText("Stop processing"));
+    fireEvent.click(screen.getByLabelText("Stop answering"));
 
     expect(onStop).toHaveBeenCalledTimes(1);
     expect(screen.queryByLabelText("Send message")).toBeNull();
@@ -1392,7 +1392,7 @@ describe("chat options", () => {
     );
     expect(screen.queryByText("my photos")).toBeNull();
 
-    fireEvent.click(screen.getByLabelText("Add attachment"));
+    fireEvent.click(screen.getByLabelText("Add photos or files"));
     await act(async () => {
       fireEvent.click(screen.getByText("my photos"));
     });
@@ -1426,7 +1426,7 @@ describe("chat options", () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText("Add attachment"));
+    fireEvent.click(screen.getByLabelText("Add photos or files"));
     await act(async () => {
       fireEvent.click(screen.getByText("my files"));
     });
@@ -1466,7 +1466,7 @@ describe("chat options", () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText("Add attachment"));
+    fireEvent.click(screen.getByLabelText("Add photos or files"));
 
     expect(screen.getByLabelText("Gallery")).toBeTruthy();
     expect(screen.queryByLabelText("Files")).toBeNull();
@@ -1489,7 +1489,7 @@ describe("chat options", () => {
 
     const button = (label: string) =>
       (screen.getByLabelText(label) as any).textContent;
-    expect(button("Add attachment")).toBe("clip");
+    expect(button("Add photos or files")).toBe("clip");
     expect(button("Settings")).toBe("gear 22");
     expect(button("Send message")).toBe("plane 20");
   });
@@ -1627,7 +1627,7 @@ describe("closing the app", () => {
       <App threadId={threadId} provider={{ storage, uploadAttachment }} />
     );
     const { rerender } = await renderChat(chat("thread-1"));
-    fireEvent.click(screen.getByLabelText("Add attachment"));
+    fireEvent.click(screen.getByLabelText("Add photos or files"));
     await act(async () => {
       fireEvent.click(screen.getByLabelText("Files"));
     });

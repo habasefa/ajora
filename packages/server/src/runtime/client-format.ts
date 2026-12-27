@@ -11,6 +11,7 @@ import {
   toOlderContent,
 } from "../conversation/content";
 import type { ThinkingBlock } from "../conversation/event-to-message";
+import { SOURCES_ACTIVITY } from "../conversation/sources";
 import { toThinkingEvent } from "../conversation/reasoning";
 
 /** What a client is sent. In here and in storage, everything is AG-UI 1.x. */
@@ -54,6 +55,10 @@ function toOlderEvent(event: BaseEvent): BaseEvent | null {
   if (event.type === EventType.TOOL_CALL_RESULT) {
     return { ...event, content: toolResultText(event.content) };
   }
+  if (event.type === EventType.ACTIVITY_SNAPSHOT) {
+    // Only apps that know it show it; others would show its data.
+    return event.activityType === SOURCES_ACTIVITY ? null : event;
+  }
   if (event.type === EventType.RUN_FINISHED) {
     const { outcome: _, ...finished } = event;
     return finished;
@@ -65,7 +70,7 @@ type WithThinking = Message & { thinking?: ThinkingBlock };
 
 const toOlderMessages = (messages: Message[]): Message[] =>
   messages.flatMap((message): Message[] => {
-    if (isOfSubagent(message)) return [];
+    if (isOfSubagent(message) || message.role === "activity") return [];
     if (message.role === "tool") {
       return [{ ...message, content: toolResultText(message.content) }];
     }

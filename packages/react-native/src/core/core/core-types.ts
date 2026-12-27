@@ -20,6 +20,7 @@ export enum AjoraCoreErrorCode {
   HISTORY_RATE_LIMITED = "history_rate_limited",
   SUGGESTIONS_FAILED = "suggestions_failed",
   THREAD_REQUEST_FAILED = "thread_request_failed",
+  TRANSCRIPTION_FAILED = "transcription_failed",
   /** A component of the chat threw while rendering. */
   RENDER_FAILED = "render_failed",
   STORAGE_FAILED = "storage_failed",

@@ -1,12 +1,15 @@
 # Chat UI
 
-Ajora provides three complete shells and a set of lower-level components:
+Ajora provides complete shells and a set of lower-level components:
 
-- `AjoraChat`: a full-screen chat.
+- `Ajora`: a chat with everything around it. Its `chat` prop takes all props on
+  this page. See [Getting started](getting-started.md).
+- `AjoraChat`: the chat alone, inside an `AjoraProvider`.
 - `AjoraPopup`: a modal chat opened by a floating toggle.
 - `AjoraSidebar`: a collapsed input bar that opens a bottom sheet.
 
-All three use the same connection, history, suggestions, and tool rendering.
+All use the same connection, history, suggestions, and tool rendering. To draw
+everything yourself, see [Draw the chat yourself](own-ui.md).
 
 ## Full-screen chat
 
@@ -105,7 +108,7 @@ See the [API reference](api-reference.md) for the complete public prop list.
 Static starter suggestions are useful before an agent has context:
 
 ```tsx
-import type { Suggestion } from "@ajora/react-native";
+import { AjoraChat, type Suggestion } from "@ajora/react-native";
 
 const starters: Suggestion[] = [
   {
@@ -131,6 +134,7 @@ Ionicons is built in. To use another icon family, install its package and give i
 to the provider under the name that you use as `iconFamily`:
 
 ```tsx
+import { AjoraProvider } from "@ajora/react-native";
 import MaterialIcons from "@react-native-vector-icons/material-icons";
 
 <AjoraProvider runtimeUrl={runtimeUrl} iconFamilies={{ MaterialIcons }}>
@@ -252,7 +256,17 @@ Other options change its shape or replace one part of it:
   `settings`, and `microphone`.
 - `settingsButton` replaces the settings button and its agent picker.
 - `MentionSuggestionsComponent` replaces the list of mention suggestions.
+- `voiceInput` adds a [microphone](voice.md).
 - `isRunning` shows the stop button for a run that your app started itself.
+
+While an answer arrives, a message can already be sent: it waits above the
+composer, where it can be edited or removed, and follows when the answer is
+finished. After an error or Stop, it goes back to the text box. A long press on
+a message of the user offers to edit it, which replaces it and all that came
+after it. `@ajora/server` stores the new text from 1.0.1 on.
+
+An app that controls `value` itself gets neither: the text is then its own. To
+keep what the user wrote, use [`storage`](core-concepts.md) instead of `value`.
 
 For a fully custom composer, pass the `input` slot. A slot component receives
 the normal `AjoraChatInputProps`, including Ajora's send and stop handlers:
@@ -348,16 +362,29 @@ The list follows new and growing content. A drag away from the end stops it, and
 dragging back, the scroll-to-bottom button, or a new message starts it again.
 Set `autoScroll={false}` to turn following off.
 
-To show each new question at the top with room below it for the answer, set
-`anchorLatestUserMessage`. Regenerating an answer does the same. The question
-stays there after a short answer, until the next one:
+Each new question moves to the top, with room below it for the answer, and so
+does a question that is answered again. It stays there after a short answer,
+until the next one. To keep the end of the list in view instead:
 
 ```tsx
-<AjoraChat scrollView={{ anchorLatestUserMessage: true }} />
+<AjoraChat scrollView={{ anchorLatestUserMessage: false }} />
 ```
 
 The same slot accepts `onScroll`, `onScrollBeginDrag`, and `onScrollEndDrag`,
 for example to hide a header.
+
+## Steps, approvals and sources
+
+What an agent does between two texts is one line, such as "Search web · 3 steps",
+that opens to a list. Give tools a name for people with `labels.toolNames`:
+
+```tsx
+<AjoraChat labels={{ toolNames: { search_web: "Searching the web" } }} />
+```
+
+Questions of the agent appear below the last message, and
+[sources](hooks-and-tools.md#sources) below the answer. `sourcesView` of
+`assistantMessage` replaces the list of sources.
 
 ## Labels and accessibility
 

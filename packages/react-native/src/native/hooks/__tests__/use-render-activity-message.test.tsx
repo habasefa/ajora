@@ -153,8 +153,7 @@ describe("useRenderActivityMessage", () => {
 
       expect(result.current.renderActivityMessage(message as any)).toBeNull();
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining("Failed to parse content"),
-        expect.anything()
+        expect.stringContaining("percent: Expected number"),
       );
 
       warnSpy.mockRestore();

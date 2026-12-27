@@ -3,6 +3,7 @@ import {
   AgentSubscriber,
   HttpAgent,
   Message,
+  ResumeEntry,
   RunAgentResult,
   Tool,
   ToolCall,
@@ -10,7 +11,7 @@ import {
 import { AjoraError, randomUUID, logger } from "../../shared";
 import { mergeHistory } from "../utils/merge-history";
 import { toRunError } from "../utils/run-error";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { toJsonSchema, validate } from "../schema";
 import { AjoraCoreErrorCode, type AjoraCoreFriendsAccess } from "./core-types";
 import { FrontendTool } from "../types";
 import { ProxiedAjoraRuntimeAgent, type FetchHistoryResponse } from "../agent";
@@ -19,6 +20,11 @@ export interface AjoraCoreRunAgentParams {
   agent: AbstractAgent;
   /** Optional model ID to forward to the runtime as `model` in forwardedProps */
   modelId?: string;
+  /**
+   * The user's answers to `agent.pendingInterrupts`, which the agent goes on
+   * with. AG-UI wants an answer to each of them at once.
+   */
+  resume?: ResumeEntry[];
 }
 
 export interface AjoraCoreConnectAgentParams {
@@ -52,6 +58,8 @@ export interface AjoraCoreGetToolParams {
 /** Default for `AjoraCoreConfig.maxFollowUpRuns`. */
 export const DEFAULT_MAX_FOLLOW_UP_RUNS = 25;
 
+const UNANSWERED_TOOL_ERROR =
+  "The user went on without answering, so the tool did not run.";
 const STOPPED_TOOL_ERROR =
   "The run was stopped before this tool call completed. Do not assume that it succeeded.";
 
@@ -342,13 +350,14 @@ export class RunHandler {
   async runAgent({
     agent,
     modelId,
+    resume,
     executedToolCallIds,
   }: AjoraCoreRunAgentParams & {
     executedToolCallIds?: Set<string>;
   }): Promise<RunAgentResult> {
     const session = this.startSession(agent, modelId, executedToolCallIds);
     try {
-      return await this.runSession(session);
+      return await this.runSession(session, resume);
     } finally {
       this.endSession(session);
     }
@@ -535,7 +544,10 @@ export class RunHandler {
   /**
    * Run a session's agent once, then process the result.
    */
-  private async runSession(session: RunSession): Promise<RunAgentResult> {
+  private async runSession(
+    session: RunSession,
+    resume?: ResumeEntry[],
+  ): Promise<RunAgentResult> {
     const { agent } = session;
 
     // Agent ID is guaranteed to be set by validateAndAssignAgentId
@@ -549,9 +561,15 @@ export class RunHandler {
       };
     }
 
-    // A question of the agent, e.g. for an approval, is open until the next
-    // run. AG-UI refuses a run that leaves one unanswered.
-    agent.pendingInterrupts = [];
+    // The user went on without answering. AG-UI refuses a run that leaves a
+    // question of the agent open.
+    if (!resume) closeInterrupts(agent);
+    // Until the agent has the answers, the user can give them again.
+    const answered = agent.subscribe({
+      onRunStartedEvent: () => {
+        agent.pendingInterrupts = [];
+      },
+    });
     session.hasRunError = false;
     session.failure = undefined;
     let runAgentResult: RunAgentResult;
@@ -561,16 +579,22 @@ export class RunHandler {
           forwardedProps: this.buildForwardedProps(session),
           tools: this.buildFrontendTools(agent.agentId),
           context: Object.values(this.core.context),
+          ...(resume ? { resume } : {}),
           ...this.abortControllerParameter(session),
         },
         this.createAgentErrorSubscriber(session),
       );
     } catch (error) {
+      if (AjoraError.from(error).code === INTERRUPT_NOT_OPEN) {
+        closeInterrupts(agent);
+      }
       throw await this.failSession(
         session,
         error,
         AjoraCoreErrorCode.AGENT_RUN_FAILED,
       );
+    } finally {
+      answered.unsubscribe();
     }
 
     return this.processAgentResult(session, runAgentResult);
@@ -659,7 +683,7 @@ export class RunHandler {
 
     // Suggestions belong to the newest session: a stopped one that ends late
     // must not replace them.
-    if (!session.lastMessageIds) {
+    if (!session.lastMessageIds && agent.pendingInterrupts.length === 0) {
       void this.core.suggestionEngine.reloadSuggestions(agentId);
     }
 
@@ -859,6 +883,30 @@ export class RunHandler {
   }
 }
 
+/** How the server refuses an answer to what it no longer asks. */
+const INTERRUPT_NOT_OPEN = "INTERRUPT_NOT_OPEN";
+
+/** Tools that waited for the user would seem to run for good. */
+function closeInterrupts(agent: AbstractAgent): void {
+  const interrupts = agent.pendingInterrupts;
+  agent.pendingInterrupts = [];
+  for (const { toolCallId } of interrupts) {
+    const message = agent.messages.find(
+      (candidate) =>
+        candidate.role === "assistant" &&
+        candidate.toolCalls?.some(({ id }) => id === toolCallId),
+    );
+    if (message && toolCallId) {
+      insertToolResult(
+        agent,
+        message.id,
+        toolCallId,
+        `Error: ${UNANSWERED_TOOL_ERROR}`,
+      );
+    }
+  }
+}
+
 function historyErrorCode({ kind }: AjoraError): AjoraCoreErrorCode {
   switch (kind) {
     case "unauthorized":
@@ -900,21 +948,16 @@ async function parseToolArguments(
     args = { toolName, args };
   }
 
-  if (typeof tool.parameters?.safeParseAsync !== "function") {
-    return { args };
-  }
+  if (!tool.parameters) return { args };
 
   try {
-    const validation = await tool.parameters.safeParseAsync(args);
-    if (validation.success) {
-      return { args: validation.data };
-    }
-    const issues = validation.error.issues
-      .map(({ path, message }) => `${path.join(".") || "(root)"}: ${message}`)
-      .join("; ");
+    const result = await validate(tool.parameters, args);
+    if (result.success) return { args: result.value };
     return {
       args,
-      error: new Error(`Invalid arguments for tool "${toolName}": ${issues}`),
+      error: new Error(
+        `Invalid arguments for tool "${toolName}": ${result.reason}`,
+      ),
     };
   } catch (error) {
     // A refinement or transform in the schema threw.
@@ -1005,15 +1048,15 @@ function createToolSchema(tool: FrontendTool<any>): Record<string, unknown> {
     return { ...EMPTY_TOOL_SCHEMA };
   }
 
-  const rawSchema = zodToJsonSchema(tool.parameters, {
-    $refStrategy: "none",
-  });
-
-  if (!rawSchema || typeof rawSchema !== "object") {
+  const rawSchema = toJsonSchema(tool.parameters);
+  if (!rawSchema) {
+    console.error(
+      `Ajora: the agent does not learn what the tool "${tool.name}" takes, because its schema can't be described. With Zod 4, use version 4.2 or newer.`,
+    );
     return { ...EMPTY_TOOL_SCHEMA };
   }
 
-  const { $schema, ...schema } = rawSchema as Record<string, unknown>;
+  const { $schema, ...schema } = rawSchema;
 
   if (typeof schema.type !== "string") {
     schema.type = "object";

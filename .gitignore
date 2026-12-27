@@ -38,3 +38,7 @@ example-server/.env
 
 example-app/android/
 example-app/ios/
+
+# Written by the build and by check:docs
+packages/react-native/skills/ajora/references/
+.docs-code/

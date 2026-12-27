@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Pressable,
   ActivityIndicator,
+  I18nManager,
   Keyboard,
   Platform,
   StatusBar,
@@ -41,6 +42,7 @@ import { ReconnectingNotice } from "./ReconnectingNotice";
 import AjoraChatThinkingIndicator from "./AjoraChatThinkingIndicator";
 import AjoraChatEmptyState from "./AjoraChatEmptyState";
 import AjoraChatLoadingState from "./AjoraChatLoadingState";
+import { AjoraChatInterrupts, type RenderInterrupt } from "./AjoraChatInterrupts";
 import AjoraChatErrorMessage, {
   type AjoraChatRunOutcome,
 } from "./AjoraChatErrorMessage";
@@ -93,6 +95,11 @@ export type AjoraChatViewProps = WithSlots<
     isAnswerRestored?: boolean;
     /** Callback to retry the agent run upon an error */
     onRetryError?: () => void;
+    /**
+     * Replaces the card for something the agent asks before it goes on, such as
+     * an approval. Return `undefined` to keep the default.
+     */
+    renderInterrupt?: RenderInterrupt;
     /** Whether to show the thinking indicator when isRunning is true */
     showThinkingIndicator?: boolean;
     /** Whether to show the empty state when there are no messages */
@@ -181,6 +188,7 @@ function AjoraChatViewInner({
   emptyState,
   loadingState,
   errorMessage,
+  renderInterrupt,
   messages = [],
   inputProps,
   isRunning = false,
@@ -236,6 +244,8 @@ function AjoraChatViewInner({
 
   // Null without a provider, which only `safeAreaEdges` needs.
   const insets = React.useContext(SafeAreaInsetsContext);
+  // The sides of the screen, which styles swap for right-to-left languages.
+  const isSwapped = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL;
   const insetOf = (edge: "top" | "right" | "bottom" | "left") =>
     safeAreaEdges?.includes(edge) ? (insets?.[edge] ?? 0) : 0;
   const topInset = insetOf("top");
@@ -294,21 +304,18 @@ function AjoraChatViewInner({
       0,
       keyboard.height.value + covered * keyboard.progress.value,
     );
-  }, [keyboard, spaceBelowChat, composerFooterHeight, paddingBottom]);
+  });
   const keyboardAnimatedStyle = useAnimatedStyle(
     () => ({ transform: [{ translateY: chatOffset.value }] }),
-    [chatOffset],
   );
   // The greeting stays where it is, or its title would leave the screen.
   const emptyStateAnimatedStyle = useAnimatedStyle(
     () => ({ transform: [{ translateY: -chatOffset.value }] }),
-    [chatOffset],
   );
 
   // Half way: the middle of what the keyboard leaves free.
   const errorPageAnimatedStyle = useAnimatedStyle(
     () => ({ transform: [{ translateY: -chatOffset.value / 2 }] }),
-    [chatOffset],
   );
 
   // Determine if chat is empty (no messages)
@@ -571,6 +578,9 @@ function AjoraChatViewInner({
     <>
       {BoundThinkingIndicator}
       {isReconnecting ? <ReconnectingNotice /> : null}
+      {isRunning ? null : (
+        <AjoraChatInterrupts renderInterrupt={renderInterrupt} />
+      )}
       {BoundRunErrorMessage}
       {BoundSuggestionView}
       {showDisclaimerInList ? (
@@ -624,9 +634,9 @@ function AjoraChatViewInner({
         {
           backgroundColor: theme.colors.background,
           paddingTop: topInset,
-          paddingRight: insetOf("right"),
+          [isSwapped ? "paddingLeft" : "paddingRight"]: insetOf("right"),
           paddingBottom,
-          paddingLeft: insetOf("left"),
+          [isSwapped ? "paddingRight" : "paddingLeft"]: insetOf("left"),
         },
         style,
       ]}

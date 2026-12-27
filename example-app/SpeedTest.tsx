@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useFrameCallback, useSharedValue } from "react-native-reanimated";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
   AjoraChat,
   AjoraChatAssistantMessage,
+  AjoraProvider,
   type AjoraChatAssistantMessageProps,
   type Message,
   useAgent,
@@ -62,11 +65,28 @@ function summarize(gaps: number[]) {
   };
 }
 
+const RUNTIME_URL =
+  process.env.EXPO_PUBLIC_AJORA_URL ?? "http://localhost:3000/api/ajora";
+
+export function SpeedTestScreen() {
+  return (
+    <GestureHandlerRootView style={styles.fill}>
+      <SafeAreaProvider>
+        <AjoraProvider runtimeUrl={RUNTIME_URL}>
+          <SafeAreaView style={styles.fill}>
+            <SpeedTest />
+          </SafeAreaView>
+        </AjoraProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
 /**
  * Opens a chat of 500 messages, has the demo agent write three answers into it
  * and shows how smooth that was. See the README for how to run it.
  */
-export function SpeedTest() {
+function SpeedTest() {
   const { ajora } = useAjora();
   const { agent } = useAgent({ updates: [] });
   const isReady = agent === ajora.getAgent("default");
@@ -169,6 +189,7 @@ export function SpeedTest() {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   report: { flexGrow: 0, maxHeight: 140, backgroundColor: "#111" },
   text: { color: "#fff", fontFamily: "monospace", fontSize: 10, padding: 8 },
 });

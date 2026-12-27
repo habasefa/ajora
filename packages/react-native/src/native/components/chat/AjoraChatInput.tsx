@@ -45,7 +45,9 @@ import { ModelsSheet, type ModelOption } from "../sheets/ModelsSheet";
 import { ComposerFooterContext } from "./chat-layout";
 import { AgentSelector } from "./input/AgentSelector";
 import { AttachmentPreview } from "./input/AttachmentPreview";
+import { ComposerBanner } from "./input/ComposerBanner";
 import { ComposerNotice, describeRejections } from "./input/ComposerNotice";
+import type { ComposerNoticeContent } from "./input/voice";
 import {
   AjoraChatIconButton,
   BUTTON_SIZE,
@@ -95,6 +97,11 @@ const AjoraChatInputComponent = forwardRef<
     disclaimerPlacement = "input",
     onSubmitMessage,
     onStop,
+    canQueue = false,
+    queuedMessages = [],
+    onEditQueuedMessage,
+    onRemoveQueuedMessage,
+    onCancelEdit,
     isRunning = false,
     onStartTranscribe,
     value,
@@ -112,6 +119,7 @@ const AjoraChatInputComponent = forwardRef<
     textInput: customTextInput,
     sendButton: customSendButton,
     stopButton: customStopButton,
+    voiceInput: VoiceInput,
     startTranscribeButton: customStartTranscribeButton,
     audioRecorder = null,
     children,
@@ -155,6 +163,7 @@ const AjoraChatInputComponent = forwardRef<
   );
   const inputRef = useRef<RNTextInput>(null);
   const [isFocused, setIsFocused] = useState(false);
+  const [isVoiceActive, setIsVoiceActive] = useState(false);
   const isReducedMotion = useReducedMotion();
   const shapeOpacity = useSharedValue(1);
   const shapeStyle = useAnimatedStyle(() => ({ opacity: shapeOpacity.value }));
@@ -230,6 +239,7 @@ const AjoraChatInputComponent = forwardRef<
     compactWhenIdle &&
     !customTextInput &&
     !isFocused &&
+    !isVoiceActive &&
     mode !== "transcribe" &&
     resolvedValue.trim().length === 0 &&
     !hasAttachments;
@@ -291,9 +301,14 @@ const AjoraChatInputComponent = forwardRef<
 
   useEffect(() => {
     if (isRunning) {
-      AccessibilityInfo.announceForAccessibility("Processing message");
+      AccessibilityInfo.announceForAccessibility(labels.answeringAnnouncement);
     }
-  }, [isRunning]);
+  }, [isRunning, labels.answeringAnnouncement]);
+
+  const isEditing = !!onCancelEdit;
+  useEffect(() => {
+    if (isEditing) inputRef.current?.focus();
+  }, [isEditing]);
 
   // ========================================================================
   // Imperative Handle
@@ -387,11 +402,10 @@ const AjoraChatInputComponent = forwardRef<
 
   const handleSubmitEditing = useCallback(
     (_event: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => {
-      // The next message can be written while the answer arrives, but Return must
-      // not stop it.
-      if (!isProcessing) handleSend();
+      // The next message can be written while the answer arrives.
+      if (!isProcessing || canQueue) handleSend();
     },
-    [isProcessing, handleSend],
+    [canQueue, isProcessing, handleSend],
   );
 
   // ========================================================================
@@ -416,10 +430,7 @@ const AjoraChatInputComponent = forwardRef<
     modelsSheetRef.current?.present();
   }, []);
 
-  const [notice, setNotice] = useState<{
-    text: string;
-    opensSettings?: boolean;
-  } | null>(null);
+  const [notice, setNotice] = useState<ComposerNoticeContent | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
 
   const handleAttachmentSelect = useCallback(
@@ -439,7 +450,10 @@ const AjoraChatInputComponent = forwardRef<
                 result.deniedPermission === "camera"
                   ? labels.attachmentCameraDenied
                   : labels.attachmentPhotosDenied,
-              opensSettings: true,
+              action: {
+                label: labels.openSettings,
+                onPress: () => void Linking.openSettings(),
+              },
             });
           } else if (!result.isDismissed) {
             console.warn("Attachment selection failed:", result.error);
@@ -465,6 +479,11 @@ const AjoraChatInputComponent = forwardRef<
     },
     [onAttachmentSelect, onAttachmentRejected, uploader, labels],
   );
+
+  const handleVoiceText = useCallback((text: string) => {
+    const typed = latestRef.current.value.trimEnd();
+    handleChangeTextRef.current(typed ? `${typed} ${text}` : text);
+  }, []);
 
   const handleAgentSelect = useCallback(
     (agent: AgentOption) => {
@@ -560,7 +579,7 @@ const AjoraChatInputComponent = forwardRef<
         color={colors.iconDefault}
         activeColor={colors.iconActive}
         testID={`${testID}-add-button`}
-        accessibilityLabel="Add attachment"
+        accessibilityLabel={labels.chatInputToolbarAddButtonLabel}
       >
         {customIcon(icons?.attachment, ICON_SIZE, colors.iconDefault)}
       </AjoraChatIconButton>
@@ -574,7 +593,7 @@ const AjoraChatInputComponent = forwardRef<
       color={colors.iconDefault}
       activeColor={colors.iconActive}
       testID={`${testID}-settings-button`}
-      accessibilityLabel="Settings"
+      accessibilityLabel={labels.chatInputSettingsLabel}
     >
       {customIcon(icons?.settings, ICON_SIZE, colors.iconDefault)}
     </AjoraChatIconButton>
@@ -590,15 +609,18 @@ const AjoraChatInputComponent = forwardRef<
       ]}
       testID={`${testID}-agent-selector`}
       accessibilityRole="button"
-      accessibilityLabel={`Selected model: ${selectedModel?.name ?? "Select model"}`}
-      accessibilityHint="Tap to select AI model"
+      accessibilityLabel={
+        selectedModel
+          ? `${labels.chatInputModelLabel}: ${selectedModel.name}`
+          : labels.chatInputModelLabel
+      }
     >
       {customIcon(icons?.model, 14, colors.iconActive)}
       <Text
         style={[styles.agentSelectorText, { color: colors.iconDefault }]}
         numberOfLines={1}
       >
-        {truncateModelName(selectedModel?.name ?? "Select Model")}
+        {truncateModelName(selectedModel?.name ?? labels.chatInputModelLabel)}
       </Text>
       <Ionicons name="chevron-down" size={14} color={colors.iconDefault} />
     </Pressable>
@@ -613,7 +635,7 @@ const AjoraChatInputComponent = forwardRef<
       activeColor={colors.iconActive}
       style={[styles.circleButton, { backgroundColor: colors.secondary }]}
       testID={`${testID}-mic-button`}
-      accessibilityLabel="Voice input"
+      accessibilityLabel={labels.chatInputToolbarStartTranscribeButtonLabel}
     >
       {customIcon(icons?.microphone, ICON_SIZE, colors.iconDefault)}
     </AjoraChatIconButton>
@@ -632,7 +654,7 @@ const AjoraChatInputComponent = forwardRef<
       ]}
       testID={`${testID}-send-button`}
       accessibilityRole="button"
-      accessibilityLabel="Send message"
+      accessibilityLabel={labels.sendButtonLabel}
       accessibilityState={{ disabled: !canSend }}
     >
       {customIcon(icons?.send, 20, sendIconColor) ?? (
@@ -653,7 +675,7 @@ const AjoraChatInputComponent = forwardRef<
       ]}
       testID={`${testID}-stop-button`}
       accessibilityRole="button"
-      accessibilityLabel="Stop processing"
+      accessibilityLabel={labels.stopButtonLabel}
       accessibilityState={{ disabled: !canStop }}
     >
       {customIcon(icons?.stop, 14, colors.background) ?? (
@@ -709,20 +731,36 @@ const AjoraChatInputComponent = forwardRef<
       <View
         style={computedStyles.container}
         testID={testID}
-        accessibilityRole="none"
-        accessibilityLabel="Chat input area"
       >
+        {onCancelEdit ? (
+          <ComposerBanner
+            icon="pencil-outline"
+            label={labels.editingMessageLabel}
+            onDismiss={onCancelEdit}
+            dismissLabel={labels.cancelLabel}
+          />
+        ) : (
+          queuedMessages.map(({ id, text }) => (
+            <ComposerBanner
+              key={id}
+              icon="time-outline"
+              label={labels.queuedMessageLabel}
+              text={text}
+              action={
+                onEditQueuedMessage && {
+                  label: labels.queuedMessageEditLabel,
+                  onPress: () => onEditQueuedMessage(id),
+                }
+              }
+              onDismiss={() => onRemoveQueuedMessage?.(id)}
+              dismissLabel={labels.queuedMessageRemoveLabel}
+            />
+          ))
+        )}
         {notice ? (
           <ComposerNotice
             text={notice.text}
-            action={
-              notice.opensSettings
-                ? {
-                    label: labels.openSettings,
-                    onPress: () => void Linking.openSettings(),
-                  }
-                : undefined
-            }
+            action={notice.action}
             onDismiss={dismissNotice}
             dismissLabel={labels.errorDismiss}
           />
@@ -754,12 +792,14 @@ const AjoraChatInputComponent = forwardRef<
             <View
               style={[
                 computedStyles.toolbarContainer,
-                isCompact && styles.toolbarHidden,
+                (isCompact || isVoiceActive) && styles.toolbarHidden,
               ]}
-              pointerEvents={isCompact ? "none" : "auto"}
-              accessibilityElementsHidden={isCompact}
+              pointerEvents={isCompact || isVoiceActive ? "none" : "auto"}
+              accessibilityElementsHidden={isCompact || isVoiceActive}
               importantForAccessibility={
-                isCompact ? "no-hide-descendants" : "auto"
+                isCompact || isVoiceActive
+                  ? "no-hide-descendants"
+                  : "auto"
               }
             >
               {!isCompact && showAddButton && addButtonElement}
@@ -773,8 +813,24 @@ const AjoraChatInputComponent = forwardRef<
             </View>
 
             {/* Right Side: Action Buttons */}
-            <View style={computedStyles.actionsContainer}>
-              {isProcessing ? stopButtonElement : sendButtonElement}
+            <View
+              style={[
+                computedStyles.actionsContainer,
+                isVoiceActive && styles.actionsOfVoice,
+              ]}
+            >
+              {VoiceInput ? (
+                <VoiceInput
+                  onText={handleVoiceText}
+                  onActiveChange={setIsVoiceActive}
+                  onNotice={setNotice}
+                  disabled={false}
+                />
+              ) : null}
+              {isProcessing && !isVoiceActive ? stopButtonElement : null}
+              {!isVoiceActive && (!isProcessing || (canQueue && canSend))
+                ? sendButtonElement
+                : null}
             </View>
           </View>
         </Animated.View>
@@ -887,7 +943,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   bottomRowCompact: {
-    marginLeft: 8,
+    marginStart: 8,
   },
   // Hidden instead of removed: custom buttons may hold state. Not with
   // `display: "none"`, which React Native 0.81 crashes on when it lays out the
@@ -911,7 +967,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     flexGrow: 1,
     minWidth: 0,
-    marginRight: 8,
+    marginEnd: 8,
+  },
+  actionsOfVoice: {
+    flex: 1,
   },
   actionsContainer: {
     flexDirection: "row",

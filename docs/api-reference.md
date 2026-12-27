@@ -6,10 +6,27 @@ This reference describes the public entry point:
 import { AjoraChat, useAgent } from "@ajora/react-native";
 ```
 
-Ajora is pre-1.0. TypeScript definitions in the installed package are the
+TypeScript definitions in the installed package are the
 canonical source when a type and this guide differ.
 
 ## Components
+
+### `Ajora`
+
+A complete chat with everything it needs around it. Give it `url` or `demo`.
+
+| Prop          | Type                            | Default     | Description                                                                                 |
+| ------------- | ------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| `url`         | `string`                        | —           | The address of your server                                                                  |
+| `demo`        | `boolean`                       | `false`     | Answers from a script on the phone                                                          |
+| `getToken`    | `GetToken`                      | —           | The user's token, or a promise of it. Asked for again in the foreground and after a refusal |
+| `agentId`     | `string`                        | `"default"` | The agent on the server                                                                     |
+| `threadId`    | `string`                        | a new chat  | The conversation to open                                                                    |
+| `theme`       | `AjoraThemeCustomization`       | —           | Colors, type and spacing                                                                    |
+| `colorScheme` | `"light" \| "dark" \| "system"` | `"system"`  |                                                                                             |
+| `provider`    | props of `AjoraProvider`        | —           | Everything else that it accepts                                                             |
+| `chat`        | props of `AjoraChat`            | —           | Everything else that it accepts                                                             |
+| `children`    | `ReactNode`                     | —           | Components that call Ajora's hooks                                                          |
 
 ### `AjoraProvider`
 
@@ -150,7 +167,8 @@ The package exports lower-level components for composition:
 - `AjoraChatEmptyState`, `AjoraChatLoadingState`,
   `AjoraChatThinkingIndicator`, `AjoraChatThoughtsBubble`
 - `MessageAttachments`
-- `AjoraChatToolCallsView`, `WildcardToolCallRender`
+- `AjoraChatToolCallsView`, `WildcardToolCallRender`, `AjoraChatSources`
+- `AjoraApprovalCard`, `AjoraChatInterrupts`
 - `AjoraChatToggleButton`, `AjoraModalHeader`
 - `AjoraPopupView`, `AjoraSidebarView`
 - `AjoraMentionSuggestions`
@@ -177,6 +195,7 @@ Common props:
 | `autoFocus`                   | `boolean`                                 | Focus on mount                                          |
 | `compactWhenIdle`             | `boolean`                                 | One row while empty and not focused                     |
 | `disclaimerPlacement`         | `"input" \| "above" \| "list"`            | Under or above the composer, or after a finished answer |
+| `voiceInput`                  | component                                 | The microphone: [voice input](voice.md)                 |
 | `showAgentSelector`           | `boolean`                                 | Show agent picker affordance                            |
 | `agents`                      | `AgentOption[]`                           | Agent picker options                                    |
 | `selectedAgentId`             | `string`                                  | Selected agent                                          |
@@ -198,9 +217,9 @@ Common props:
 | `style`                       | `StyleProp<ViewStyle>`                    | Root style                                              |
 
 Subcomponent slots include `textInput`, `sendButton`, `stopButton`,
-`startTranscribeButton`, `audioRecorder`, and `children`. Ajora ships no voice
-recorder: `audioRecorder` is your own element, shown instead of the text input
-while `mode` is `"transcribe"`.
+`startTranscribeButton`, `audioRecorder`, and `children`. For a microphone, use
+`voiceInput`. `audioRecorder` is an element of your own that takes the place of the
+text input while `mode` is `"transcribe"`.
 
 `onSubmitMessage` also receives `restore`, which puts the message back into the
 composer. See [Errors](chat-ui.md#errors).
@@ -223,6 +242,41 @@ useAgent(options?: {
 - `OnRunStatusChanged`
 
 While an answer arrives, the component redraws at most 30 times per second.
+
+### `useChat`
+
+```ts
+useChat(options?: { agentId?: string; threadId?: string; modelId?: string }): {
+  threadId: string;
+  messages: Message[];
+  isRunning: boolean;
+  error: AjoraError | null;
+  send: (content: UserMessage["content"]) => Promise<void>;
+  stop: () => void;
+  regenerate: (messageId?: string) => Promise<void>;
+  retry: () => Promise<void>;
+  interrupts: Interrupt[];
+  answer: (interruptId: string, payload: unknown) => void;
+  cancel: (interruptId: string) => void;
+  isAnswered: (interruptId: string) => boolean;
+}
+```
+
+For a [screen that you draw yourself](own-ui.md).
+
+### `useInterrupts`
+
+```ts
+useInterrupts(options?: { agentId?: string }): {
+  interrupts: Interrupt[];
+  answer: (interruptId: string, payload: unknown) => void;
+  cancel: (interruptId: string) => void;
+  isAnswered: (interruptId: string) => boolean;
+}
+```
+
+What the agent asks before it goes on. It goes on once every interrupt has an
+answer. An approval is answered with `{ approved: true }` or `{ approved: false }`.
 
 ### `useAgentMessages`
 
@@ -263,7 +317,11 @@ useFrontendTool<T extends Record<string, unknown>>(
   name: string;
   description?: string;
   parameters?: z.ZodType<T>;
-  handler?: (args: T, toolCall: ToolCall) => Promise<unknown>;
+  handler?: (
+    args: T,
+    toolCall: ToolCall,
+    options: { signal: AbortSignal },
+  ) => Promise<unknown>;
   followUp?: boolean;
   /** Only waits for the user, so it may start again after a restart. */
   waitsForUser?: boolean;
@@ -271,6 +329,28 @@ useFrontendTool<T extends Record<string, unknown>>(
   render?: ReactToolCallRenderer<T>["render"];
 }
 ```
+
+### `useApproval`
+
+```ts
+useApproval<T extends Record<string, unknown>>(options: {
+  name: string;
+  description?: string;
+  parameters?: z.ZodType<T>;
+  agentId?: string;
+  followUp?: boolean;
+  /** Defaults to the name of the tool. */
+  title?: string | ((args: Partial<T>) => string);
+  /** Defaults to all arguments. */
+  details?: (args: Partial<T>) => { label: string; value: string }[];
+  approveLabel?: string;
+  declineLabel?: string;
+  isDestructive?: boolean;
+}): void
+```
+
+The agent gets `{ approved: true }` or `{ approved: false }`. See
+[Approvals](hooks-and-tools.md#approvals).
 
 ### `useHumanInTheLoop`
 

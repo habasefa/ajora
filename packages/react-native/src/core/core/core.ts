@@ -3,8 +3,10 @@ import { AjoraError, type RuntimeModelInfo } from "../../shared";
 import {
   FrontendTool,
   SuggestionsConfig,
+  AjoraRecording,
   AjoraRuntimeTransport,
 } from "../types";
+import { requestJson } from "../utils/request";
 import { AgentRegistry, AjoraCoreAddAgentParams } from "./agent-registry";
 import { ContextStore } from "./context-store";
 import {
@@ -512,6 +514,48 @@ export class AjoraCore {
         error,
         code: AjoraCoreErrorCode.THREAD_REQUEST_FAILED,
         context: { agentId },
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * What was said in a recording, written down by the server's
+   * `transcriptionService`.
+   */
+  async transcribe(
+    recording: AjoraRecording,
+    { signal }: { signal?: AbortSignal } = {},
+  ): Promise<string> {
+    try {
+      const { runtimeUrl } = this;
+      if (!runtimeUrl) {
+        throw new AjoraError("Voice input needs a server: set its url", {
+          kind: "configuration",
+        });
+      }
+      const isSingle = this.runtimeTransport === "single";
+      const { text } = await requestJson<{ text?: unknown }>(
+        isSingle ? runtimeUrl : `${runtimeUrl}/transcribe`,
+        {
+          method: "POST",
+          headers: { ...this.headers, "Content-Type": "application/json" },
+          body: JSON.stringify(
+            isSingle ? { method: "transcribe", body: recording } : recording,
+          ),
+          signal,
+        },
+      );
+      if (typeof text !== "string") {
+        throw new AjoraError("The transcription has no text", {
+          kind: "protocol",
+        });
+      }
+      return text;
+    } catch (error) {
+      await this.emitError({
+        error,
+        code: AjoraCoreErrorCode.TRANSCRIPTION_FAILED,
       });
       throw error;
     }

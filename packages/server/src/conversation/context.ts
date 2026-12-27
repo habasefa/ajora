@@ -77,21 +77,22 @@ export interface CollectedMessage {
   generated: boolean;
 }
 
+const GENERATED_ROLES = new Set(["assistant", "tool", "activity"]);
+
 /**
  * The messages of these runs, each once, where it was first seen.
  *
  * Older clients store a full message snapshot with every run; newer ones only
  * their current turn. Going by message id supports both. What the server
  * generated replaces any client copy with the same id. A question that was
- * answered again keeps only its new answer, and nothing that came after the old
- * one.
+ * answered again, as it was or edited, keeps only its new answer, and nothing
+ * that came after the old one.
  */
 export function collectMessages(runs: ContextRun[]): CollectedMessage[] {
   const byId = new Map<string, CollectedMessage>();
   const add = (message: Message, generated: boolean) => {
     if (typeof message.id !== "string") return;
-    const replaces =
-      generated && (message.role === "assistant" || message.role === "tool");
+    const replaces = generated && GENERATED_ROLES.has(message.role);
     // Setting a key again keeps its place in the map.
     if (replaces || !byId.has(message.id)) {
       byId.set(message.id, { message, generated });
@@ -105,6 +106,8 @@ export function collectMessages(runs: ContextRun[]): CollectedMessage[] {
     if (question && byId.has(question)) {
       const ids = [...byId.keys()];
       for (const id of ids.slice(ids.indexOf(question) + 1)) byId.delete(id);
+      const message = readOlderContent(run.input.messages.at(-1)!);
+      byId.set(question, { message, generated: false });
     }
     for (const message of run.input?.messages ?? []) {
       add(readOlderContent(message), false);

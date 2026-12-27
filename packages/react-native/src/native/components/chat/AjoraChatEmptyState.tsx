@@ -152,7 +152,6 @@ function HiddenByKeyboard({ children }: { children: React.ReactNode }) {
   const fade = useAnimatedStyle(
     // Gone halfway, before the composer slides over them.
     () => ({ opacity: Math.max(0, 1 - 2 * (progress?.value ?? 0)) }),
-    [progress],
   );
   return (
     <Animated.View
@@ -332,7 +331,7 @@ export namespace AjoraChatEmptyState {
   }) => {
     const resolvedIcon = icon ?? suggestion.icon ?? DEFAULT_SUGGESTION_ICON;
     const title = suggestion.title || suggestion.message;
-    const description = suggestion.title ? suggestion.message : null;
+    const description = title === suggestion.message ? null : suggestion.message;
 
     return (
       <Pressable
@@ -391,7 +390,7 @@ export namespace AjoraChatEmptyState {
 
         {/* Arrow indicator */}
         <View style={styles.suggestionArrow}>
-          <Ionicons
+          <AjoraIcon
             name="chevron-forward"
             size={16}
             color={colors?.suggestionArrow}

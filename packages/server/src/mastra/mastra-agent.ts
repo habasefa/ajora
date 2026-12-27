@@ -16,6 +16,7 @@ import {
   loadImage,
   type ImagePolicy,
 } from "../conversation/images";
+import { SOURCES_ACTIVITY, type Source } from "../conversation/sources";
 import type { RunBinding, ServerAgent } from "../runtime/server-agent";
 import { toModelMessages, type ModelMessage } from "./model-messages";
 import { createToolBudgetPrepareStep, DEFAULT_MAX_STEPS } from "./tool-budget";
@@ -71,6 +72,9 @@ interface StreamPart {
   payload: {
     id?: string;
     text?: string;
+    url?: string;
+    title?: string;
+    filename?: string;
     toolCallId: string;
     toolName: string;
     args?: unknown;
@@ -214,6 +218,7 @@ export class MastraAgent extends AbstractAgent implements ServerAgent {
       if (!isStopped()) throw toError(error);
     }
     translator.close();
+    translator.listSources();
     return isStopped() ? [] : translator.interrupts;
   }
 
@@ -363,6 +368,8 @@ class Translator {
   private hasCalledTool = false;
   private reasoningId?: string;
   interrupts: Interrupt[] = [];
+  /** By address: a model may name one several times. */
+  private readonly sources = new Map<string, Source>();
   /** By the tool call that started them. */
   private readonly subagents = new Map<string, Subagent>();
 
@@ -411,6 +418,9 @@ class Translator {
       case "tool-call-suspended":
         this.ask("input", part);
         break;
+      case "source":
+        this.addSource(payload);
+        break;
       case "tool-output":
         this.readSubagent(payload);
         break;
@@ -422,6 +432,23 @@ class Translator {
   close(): void {
     this.closeReasoning();
     this.closeText();
+  }
+
+  private addSource({ url, title, filename, id }: StreamPart["payload"]) {
+    const source = { title: title || filename || url || "", url };
+    if (source.title) this.sources.set(url ?? id ?? source.title, source);
+  }
+
+  /** What the answer is based on, below all of it. */
+  listSources(): void {
+    if (this.sources.size === 0) return;
+    this.emit({
+      type: EventType.ACTIVITY_SNAPSHOT,
+      messageId: randomUUID(),
+      activityType: SOURCES_ACTIVITY,
+      content: { sources: [...this.sources.values()] },
+      replace: true,
+    });
   }
 
   cancelTool(toolCallId: string): void {

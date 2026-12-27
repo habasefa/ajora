@@ -59,6 +59,7 @@ vi.mock("../../../lib/slots", () => ({
 }));
 
 vi.mock("../../../providers/AjoraChatConfigurationProvider", () => ({
+  AjoraChatDefaultLabels: {},
   useAjoraChatConfiguration: () => ({
     isModalOpen: modalOpen,
     setModalOpen: vi.fn(),

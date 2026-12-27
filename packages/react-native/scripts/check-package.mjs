@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
 
-const MAX_PACKED_KB = 400;
+// The sources for Metro, the compiled files, and the guides for coding agents.
+const MAX_PACKED_KB = 500;
 
 const manifest = JSON.parse(readFileSync("package.json", "utf8"));
 const [tarball] = JSON.parse(
@@ -16,7 +17,9 @@ const files = new Set(tarball.files.map((file) => file.path));
 const problems = [];
 
 const entries = [manifest.main, manifest.types, manifest["react-native"]];
-for (const target of Object.values(manifest.exports["."])) entries.push(target);
+for (const target of Object.values(manifest.exports)) {
+  entries.push(...(typeof target === "string" ? [target] : Object.values(target)));
+}
 for (const entry of new Set(entries.map((path) => path.replace(/^\.\//, "")))) {
   if (!files.has(entry)) problems.push(`entry point is not packed: ${entry}`);
 }

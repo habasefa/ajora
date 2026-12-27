@@ -1,4 +1,4 @@
-import type { AbstractAgent, Message } from "../../ag-ui";
+import type { AbstractAgent, Interrupt, Message } from "../../ag-ui";
 
 /**
  * Time between two updates of the screen while an answer arrives. Timers run
@@ -13,7 +13,10 @@ const REVEAL_MS = 250;
 /** The slowest pace, or the last characters would trickle in. */
 const MIN_CHARACTERS_PER_MS = 0.2;
 
-export type AgentChanges = Record<"messages" | "state" | "runStatus", number>;
+export type AgentChanges = Record<
+  "messages" | "state" | "runStatus" | "interrupts",
+  number
+>;
 
 /**
  * What the screen shows of an agent.
@@ -28,7 +31,13 @@ class AgentStore {
   /** The same array until a message changes, unlike the one of the agent. */
   private messages: Message[] = [];
   /** How often each part changed on the screen. */
-  private changes: AgentChanges = { messages: 0, state: 0, runStatus: 0 };
+  private changes: AgentChanges = {
+    messages: 0,
+    state: 0,
+    runStatus: 0,
+    interrupts: 0,
+  };
+  private interrupts: Interrupt[] = [];
   private hasNewState = false;
 
   private readonly listeners = new Set<() => void>();
@@ -55,6 +64,12 @@ class AgentStore {
   readonly getMessages = (): Message[] => {
     if (!this.subscription) this.readAgent();
     return this.messages;
+  };
+
+  /** What the agent waits for. */
+  readonly getInterrupts = (): Interrupt[] => {
+    if (!this.subscription) this.readAgent();
+    return this.interrupts;
   };
 
   readonly getChanges = (): AgentChanges => {
@@ -136,6 +151,14 @@ class AgentStore {
     if (!isSame) {
       this.messages = messages;
       this.count("messages");
+    }
+    const { pendingInterrupts } = this.agent;
+    if (
+      pendingInterrupts !== this.interrupts &&
+      pendingInterrupts.length + this.interrupts.length > 0
+    ) {
+      this.interrupts = pendingInterrupts;
+      this.count("interrupts");
     }
     if (this.hasNewState) {
       this.hasNewState = false;

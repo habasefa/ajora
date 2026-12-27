@@ -267,13 +267,12 @@ export class AgentRegistry {
       return this._agents[id] as AbstractAgent;
     }
 
-    // Silently return undefined if we're still loading runtime agents
+    // The server has not said yet which agents it has. When it can't be
+    // reached, that is reported on its own.
     if (
       this.runtimeUrl !== undefined &&
-      (this.runtimeConnectionStatus ===
-        AjoraCoreRuntimeConnectionStatus.Disconnected ||
-        this.runtimeConnectionStatus ===
-          AjoraCoreRuntimeConnectionStatus.Connecting)
+      this.runtimeConnectionStatus !==
+        AjoraCoreRuntimeConnectionStatus.Connected
     ) {
       return undefined;
     }

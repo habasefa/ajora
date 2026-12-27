@@ -1,5 +1,5 @@
 import { ToolCall } from "../ag-ui";
-import { z } from "zod";
+import type { AjoraSchema } from "./schema";
 import type Ionicons from "@react-native-vector-icons/ionicons/static";
 import type { ComponentProps } from "react";
 
@@ -10,6 +10,14 @@ export enum ToolCallStatus {
   InProgress = "inProgress",
   Executing = "executing",
   Complete = "complete",
+}
+
+/** Speech, for the server to write down. */
+export interface AjoraRecording {
+  /** Base64. */
+  audio: string;
+  /** For example `audio/mp4`. */
+  mimeType: string;
 }
 
 export type AjoraRuntimeTransport = "rest" | "single";
@@ -29,7 +37,7 @@ export type FrontendTool<
 > = {
   name: string;
   description?: string;
-  parameters?: z.ZodType<T>;
+  parameters?: AjoraSchema<T>;
   /**
    * Runs the tool. When `parameters` is set, `args` is the output of that
    * schema, so its defaults, transforms and unknown-key rules apply (a plain

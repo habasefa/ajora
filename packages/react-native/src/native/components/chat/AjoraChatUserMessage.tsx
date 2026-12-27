@@ -254,6 +254,9 @@ export namespace AjoraChatUserMessage {
       <Pressable
         onLongPress={onLongPress}
         delayLongPress={500}
+        // Screen readers have no other way to know of the long press.
+        accessibilityActions={onLongPress ? [{ name: "longpress" }] : undefined}
+        onAccessibilityAction={onLongPress}
         style={({ pressed }) => [
           styles.messageBubble,
           { backgroundColor: colors?.bubbleBackground ?? ajoraTheme.colors.userBubble },
@@ -392,6 +395,8 @@ export namespace AjoraChatUserMessage {
     colors,
     ...props
   }) => {
+    const labels =
+      useAjoraChatConfiguration()?.labels ?? AjoraChatDefaultLabels;
     if (!numberOfBranches || numberOfBranches <= 1 || !onSwitchToBranch) {
       return null;
     }
@@ -410,6 +415,9 @@ export namespace AjoraChatUserMessage {
             })
           }
           disabled={!canGoPrev}
+          accessibilityRole="button"
+          accessibilityLabel={labels.branchPreviousLabel}
+          accessibilityState={{ disabled: !canGoPrev }}
           style={({ pressed }) => [
             styles.navButton,
             !canGoPrev && styles.disabled,
@@ -431,6 +439,9 @@ export namespace AjoraChatUserMessage {
             })
           }
           disabled={!canGoNext}
+          accessibilityRole="button"
+          accessibilityLabel={labels.branchNextLabel}
+          accessibilityState={{ disabled: !canGoNext }}
           style={({ pressed }) => [
             styles.navButton,
             !canGoNext && styles.disabled,
@@ -478,7 +489,7 @@ const styles = StyleSheet.create({
   branchNav: {
     flexDirection: "row",
     alignItems: "center",
-    marginLeft: 8,
+    marginStart: 8,
   },
   navButton: {
     width: 32,

@@ -1,5 +1,11 @@
 # Troubleshooting
 
+Run this first, in the folder of your app. It finds most of what is on this page:
+
+```bash
+npx ajora doctor
+```
+
 Start by identifying which layer failed: package installation, native launch,
 runtime connection, agent metadata, thread history, or a run.
 
@@ -87,10 +93,10 @@ layout is zero-sized.
 Read the environment value before rendering:
 
 ```tsx
-const runtimeUrl = process.env.EXPO_PUBLIC_RUNTIME_URL;
+const runtimeUrl = process.env.EXPO_PUBLIC_AJORA_URL;
 
 if (!runtimeUrl) {
-  throw new Error("EXPO_PUBLIC_RUNTIME_URL is required");
+  throw new Error("EXPO_PUBLIC_AJORA_URL is required");
 }
 ```
 

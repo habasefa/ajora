@@ -23,11 +23,18 @@ interface SentMessage extends Content {
   threadId: string;
 }
 
+/** Written while an answer arrived, to be sent after it. */
+export interface QueuedMessage extends Content {
+  id: string;
+}
+
 export interface Draft extends Content {
   /** The id under which this very content was sent before, without success. */
   messageId?: string;
   /** Oldest first. */
   sent?: SentMessage[];
+  /** Oldest first. */
+  queued?: QueuedMessage[];
   /** Changes when the content was replaced by something else than typing. */
   revision: number;
 }
@@ -63,6 +70,7 @@ const storedSchema = z.object({
         sent: z
           .array(contentSchema.extend({ id: z.string(), threadId: z.string() }))
           .optional(),
+        queued: z.array(contentSchema.extend({ id: z.string() })).optional(),
       }),
     ]),
   ),
@@ -78,6 +86,24 @@ const joinSent = (
   const sent = [...earlier, ...later];
   return sent.length > 0 ? sent : undefined;
 };
+
+/** With the queued messages back in the composer, before what is there. */
+function unqueued<T extends Omit<Draft, "revision">>({
+  queued = [],
+  ...draft
+}: T): Omit<T, "queued"> {
+  if (queued.length === 0) return draft;
+  const parts = [...queued, draft];
+  return {
+    ...draft,
+    text: parts
+      .map(({ text }) => text)
+      .filter((text) => text.trim())
+      .join("\n\n"),
+    attachments: parts.flatMap(({ attachments }) => attachments),
+    messageId: undefined,
+  };
+}
 
 /**
  * What the user wrote and has not sent, for each thread.
@@ -119,7 +145,9 @@ export class DraftStore {
             .parse(JSON.parse(value))
             .drafts.map(([slot, draft]) => [
               slot,
-              { ...draft, revision: ++this.revision },
+              // Nobody waits for the answer any more after which they were to
+              // be sent.
+              { ...unqueued(draft), revision: ++this.revision },
             ]),
         );
         for (const [slot, draft] of typedSince) {
@@ -133,6 +161,7 @@ export class DraftStore {
               revision: stored.revision,
             }),
             sent: joinSent(stored.sent, draft.sent),
+            queued: draft.queued,
           });
         }
       }
@@ -176,18 +205,54 @@ export class DraftStore {
 
   /** The composer was emptied to send this. Returns the id for the message. */
   send(slot: string, threadId: string, content: Content): string {
-    const { messageId, revision, sent } = this.get(slot);
+    const { messageId, revision, sent, queued } = this.get(slot);
     // The server recognises a message that did arrive the first time.
     const id = messageId ?? randomUUID();
     this.beingSent.add(id);
     this.set(slot, {
       ...EMPTY,
       revision,
+      queued,
       sent: joinSent(sent, [{ ...content, id, threadId }]),
     });
     // The app may be closed before a delayed write.
     void this.flush();
     return id;
+  }
+
+  /** The composer was emptied to send this after the answer. */
+  enqueue(slot: string, content: Content): void {
+    const { sent, queued = [], revision } = this.get(slot);
+    this.set(slot, {
+      ...EMPTY,
+      revision,
+      sent,
+      queued: [...queued, { ...content, id: randomUUID() }],
+    });
+    void this.flush();
+  }
+
+  /** Take a message out of the queue, by default the next one. */
+  dequeue(slot: string, id?: string): QueuedMessage | undefined {
+    const { queued = [], ...draft } = this.get(slot);
+    const message = id ? queued.find((item) => item.id === id) : queued[0];
+    if (!message) return undefined;
+    const rest = queued.filter((item) => item !== message);
+    this.set(slot, { ...draft, queued: rest.length > 0 ? rest : undefined });
+    return message;
+  }
+
+  /** Put queued messages back into the composer: one of them, or all. */
+  unqueue(slot: string, id?: string): void {
+    const draft = this.get(slot);
+    const taken = draft.queued?.filter((item) => !id || item.id === id) ?? [];
+    if (taken.length === 0) return;
+    const rest = draft.queued!.filter((item) => !taken.includes(item));
+    this.set(slot, {
+      ...unqueued({ ...draft, queued: taken }),
+      queued: rest.length > 0 ? rest : undefined,
+      revision: ++this.revision,
+    });
   }
 
   /** The request ended, whatever came of it. */
@@ -225,6 +290,7 @@ export class DraftStore {
       text: isFree ? sent.text : [sent.text, draft.text].join("\n\n").trim(),
       attachments: [...sent.attachments, ...draft.attachments],
       messageId: isFree ? id : undefined,
+      queued: draft.queued,
       sent: joinSent(draft.sent!.filter((message) => message !== sent)),
       revision: ++this.revision,
     });
@@ -264,7 +330,7 @@ export class DraftStore {
 
   private set(slot: string, draft: Draft): void {
     this.drafts.delete(slot);
-    if (!isBlank(draft) || draft.sent) this.drafts.set(slot, draft);
+    if (!isBlank(draft) || draft.sent || draft.queued) this.drafts.set(slot, draft);
     while (this.drafts.size > MAX_DRAFTS) {
       this.drafts.delete(this.drafts.keys().next().value!);
     }

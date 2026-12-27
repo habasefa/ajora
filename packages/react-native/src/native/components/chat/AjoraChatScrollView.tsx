@@ -18,6 +18,10 @@ import type { Message } from "../../../ag-ui";
 import Ionicons from "@react-native-vector-icons/ionicons/static";
 import { useChatScroll } from "../../hooks/use-chat-scroll";
 import { KeyboardOffsetContext } from "./chat-layout";
+import {
+  AjoraChatDefaultLabels,
+  useAjoraChatConfiguration,
+} from "../../providers/AjoraChatConfigurationProvider";
 import { useAjoraTheme } from "../../providers/AjoraThemeProvider";
 
 export interface AjoraChatScrollToBottomButtonProps {
@@ -31,6 +35,7 @@ export function AjoraChatScrollToBottomButton({
   visible,
   style,
 }: AjoraChatScrollToBottomButtonProps) {
+  const labels = useAjoraChatConfiguration()?.labels ?? AjoraChatDefaultLabels;
   const theme = useAjoraTheme();
 
   if (!visible) return null;
@@ -46,7 +51,7 @@ export function AjoraChatScrollToBottomButton({
         },
         style,
       ]}
-      accessibilityLabel="Scroll to bottom"
+      accessibilityLabel={labels.chatScrollToBottomLabel}
       accessibilityRole="button"
     >
       <Ionicons
@@ -111,7 +116,7 @@ const toPoints = (value: unknown): number =>
 export function AjoraChatScrollView({
   autoScroll = true,
   isStreaming = false,
-  anchorLatestUserMessage = false,
+  anchorLatestUserMessage = true,
   onScroll,
   onScrollBeginDrag,
   onScrollEndDrag,
@@ -152,7 +157,6 @@ export function AjoraChatScrollView({
         },
       ],
     }),
-    [keyboardOffset, emptySpace],
   );
 
   const {

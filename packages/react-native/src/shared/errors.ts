@@ -284,6 +284,9 @@ const KIND_BY_CODE: Readonly<Record<string, AjoraErrorKind>> = {
   resource_exhausted: "rate_limit",
   too_many_requests: "rate_limit",
 
+  service_not_configured: "configuration",
+
+  audio_too_long: "too_large",
   context_length_exceeded: "too_large",
   payload_too_large: "too_large",
   request_too_large: "too_large",
@@ -382,7 +385,10 @@ function readErrorBody(payload: unknown): ErrorBody {
     values.find((v): v is string => typeof v === "string" && v !== "");
   return {
     message: text(inner.message, outer.message, outer.error, outer.detail),
-    code: [inner.code, inner.type, outer.code].map(asCode).find(Boolean),
+    // `{ error: "rate_limited", message: "…" }` has the code in `error`.
+    code: [inner.code, inner.type, outer.code, outer.message && outer.error]
+      .map(asCode)
+      .find(Boolean),
     requestId: text(outer.request_id, outer.requestId),
     userMessage: text(inner.userMessage, outer.userMessage),
   };

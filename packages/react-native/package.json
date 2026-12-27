@@ -1,6 +1,6 @@
 {
   "name": "@ajora/react-native",
-  "version": "0.3.0",
+  "version": "1.0.1",
   "description": "Customizable AI agent chat UI for React Native and Expo, built on AG-UI and CopilotKit-compatible runtimes.",
   "keywords": [
     "android",
@@ -39,16 +39,27 @@
       "types": "./lib/native/index.d.ts",
       "react-native": "./src/native/index.ts",
       "default": "./lib/native/index.js"
-    }
+    },
+    "./voice": {
+      "types": "./lib/voice/index.d.ts",
+      "react-native": "./src/voice/index.ts",
+      "default": "./lib/voice/index.js"
+    },
+    "./package.json": "./package.json"
   },
   "types": "lib/native/index.d.ts",
+  "bin": {
+    "ajora": "cli/ajora.mjs"
+  },
   "files": [
+    "cli",
     "lib",
+    "skills",
     "src",
     "!**/__tests__"
   ],
   "scripts": {
-    "build": "node ../../scripts/clean.mjs lib && tsc -p tsconfig.build.json",
+    "build": "node ../../scripts/clean.mjs lib && tsc -p tsconfig.build.json && node scripts/build-skill.mjs",
     "check:package": "node scripts/check-package.mjs",
     "prepublishOnly": "npm run build",
     "test": "vitest run",
@@ -73,6 +84,7 @@
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.4",
     "expo": "~54.0.31",
+    "expo-audio": "~1.1.0",
     "expo-clipboard": "^8.0.7",
     "expo-document-picker": "^14.0.7",
     "expo-file-system": "^19.0.21",
@@ -86,13 +98,15 @@
     "react-native-keyboard-controller": "^1.16.8",
     "react-native-reanimated": "^3.17.1",
     "react-native-safe-area-context": "~5.6.0",
-    "react-test-renderer": "^19.1.4"
+    "react-test-renderer": "^19.1.4",
+    "zod4": "npm:zod@^4.6.7"
   },
   "peerDependencies": {
     "@gorhom/bottom-sheet": ">=4.0.0",
-    "@react-native-vector-icons/ionicons": "^13.1.2",
+    "@react-native-vector-icons/ionicons": "^13.1.2 || ^14.0.0",
     "@shopify/flash-list": ">=2.0.0",
     "expo": "*",
+    "expo-audio": ">=1.1.0",
     "expo-clipboard": "*",
     "expo-document-picker": "*",
     "expo-file-system": "*",
@@ -108,10 +122,46 @@
     "react-native-streamdown": ">=0.1.0"
   },
   "peerDependenciesMeta": {
+    "@gorhom/bottom-sheet": {
+      "optional": true
+    },
+    "@react-native-vector-icons/ionicons": {
+      "optional": true
+    },
+    "@shopify/flash-list": {
+      "optional": true
+    },
+    "expo-audio": {
+      "optional": true
+    },
+    "expo-clipboard": {
+      "optional": true
+    },
+    "expo-document-picker": {
+      "optional": true
+    },
+    "expo-file-system": {
+      "optional": true
+    },
     "expo-haptics": {
       "optional": true
     },
+    "expo-image-picker": {
+      "optional": true
+    },
     "react-native-enriched-markdown": {
+      "optional": true
+    },
+    "react-native-gesture-handler": {
+      "optional": true
+    },
+    "react-native-keyboard-controller": {
+      "optional": true
+    },
+    "react-native-reanimated": {
+      "optional": true
+    },
+    "react-native-safe-area-context": {
       "optional": true
     },
     "react-native-streamdown": {

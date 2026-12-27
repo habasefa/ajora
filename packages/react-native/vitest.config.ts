@@ -16,6 +16,7 @@ export default defineConfig({
     include: [
       "src/**/__tests__/**/*.{test,spec}.{ts,tsx}",
       "src/**/*.{test,spec}.{ts,tsx}",
+      "cli/**/*.test.mjs",
     ],
     name: "react-native",
     exclude: ["node_modules", "lib"],

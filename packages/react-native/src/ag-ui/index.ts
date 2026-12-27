@@ -18,6 +18,7 @@ export {
   type Message,
   type MessagesSnapshotEvent,
   type ReasoningMessage,
+  type ResumeEntry,
   type RunAgentInput,
   type RunAgentParameters,
   type RunAgentResult,

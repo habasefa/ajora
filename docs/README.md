@@ -7,7 +7,7 @@ the UI and behavior.
 
 ## Start here
 
-1. [Install Ajora](getting-started.md) in an Expo or bare React Native app.
+1. [Add Ajora to your app](getting-started.md), with or without a server.
 2. [Understand the runtime model](core-concepts.md) and connect an agent.
 3. [Customize the chat UI](chat-ui.md) or use a complete alternative shell.
 4. Add [hooks, tools, and interactive tool UI](hooks-and-tools.md).
@@ -21,6 +21,8 @@ the UI and behavior.
 | [Core concepts](core-concepts.md)                         | Understand providers, transports, agents, threads, and models        |
 | [Chat UI](chat-ui.md)                                     | Choose chat, popup, or sidebar; customize slots and callbacks        |
 | [Error handling](error-handling.md)                       | Report errors, change what users see, or send errors from a server   |
+| [Draw the chat yourself](own-ui.md)                       | Use the conversation with an interface of your own                   |
+| [Voice input](voice.md)                                   | Let users speak their messages                                       |
 | [Hooks and tools](hooks-and-tools.md)                     | Attach context, define tools, render tool calls, or request approval |
 | [Theming and customization](theming-and-customization.md) | Set themes, override styles, and enable attachment uploads           |
 | [API reference](api-reference.md)                         | Look up public props, hook arguments, and return values              |
@@ -30,15 +32,21 @@ Release notes are kept with each package: [`@ajora/react-native`](../packages/re
 [`@ajora/server`](../packages/server/CHANGELOG.md) and
 [`@ajora/postgres`](../packages/postgres/CHANGELOG.md).
 
+## Coding agents
+
+`npx ajora skill` puts instructions for coding agents, such as Claude Code or
+Codex, into your project. They belong to the version you have installed. The same
+is in [`llms.txt`](../llms.txt).
+
 ## Working from source
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for repository setup, test commands,
-and the pull request checklist. The [example app](../example-app) is the
-minimal integration maintained in this repository.
+and the pull request checklist. The [example app](../example-app)
+shows the same chat in three looks.
 
 ## Versioning
 
-Documentation on `master` tracks the latest published release. The `dev`
-branch may include APIs planned for the next release. If a published version
-and these docs disagree, open a documentation issue with the installed version
-and the relevant API.
+The documentation on `master` is for the latest published release. All three
+packages are released together, with the same version. Use the app package and the
+server in versions that are not far apart; a newer server also works with older
+apps.

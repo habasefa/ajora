@@ -2,10 +2,15 @@ import {
   AbstractAgent,
   EventType,
   type BaseEvent,
+  type Interrupt,
   type Message,
   type RunAgentInput,
 } from "@ag-ui/client";
-import type { RunBinding, ServerAgent } from "@ajora/server";
+import {
+  SOURCES_ACTIVITY,
+  type RunBinding,
+  type ServerAgent,
+} from "@ajora/server";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Observable } from "rxjs";
@@ -27,7 +32,8 @@ interface Turn {
 const SCRIPTS: {
   words: RegExp;
   title: string;
-  play: (turn: Turn) => Promise<void>;
+  /** Returns what it wants to know from the user before it goes on. */
+  play: (turn: Turn) => Promise<Interrupt[] | void>;
 }[] = [
   {
     words: /\blong\b/i,
@@ -52,21 +58,77 @@ const SCRIPTS: {
     words: /\bweather\b/i,
     title: "Look up the weather",
     play: async (turn) => {
-      const toolCallId = callTool(turn, "get_weather", { city: "Addis Ababa" });
-      await sleep(turn.pace * 20, undefined, { signal: turn.signal });
-      turn.send({
-        type: EventType.TOOL_CALL_RESULT,
-        toolCallId,
-        messageId: randomUUID(),
-        role: "tool",
-        content: JSON.stringify({
-          city: "Addis Ababa",
-          celsius: 21,
-          sky: "clear",
-        }),
-      });
+      await useTool(
+        turn,
+        "get_weather",
+        { city: "Addis Ababa" },
+        JSON.stringify({ city: "Addis Ababa", celsius: 21, sky: "clear" }),
+      );
       await say(turn, "It is **21 °C** and clear in Addis Ababa.");
     },
+  },
+  {
+    words: /\b(research|look)\b/i,
+    title: "Research something",
+    play: async (turn) => {
+      await useTool(turn, "search_web", { query: "coffee" }, "3 results");
+      await useTool(turn, "read_page", { page: 1 }, "Coffee is from Ethiopia.");
+      await useTool(turn, "read_page", { page: 2 }, "Error: No such page");
+      await say(turn, "Coffee comes from Ethiopia. One page was missing.");
+      turn.send({
+        type: EventType.ACTIVITY_SNAPSHOT,
+        messageId: randomUUID(),
+        activityType: SOURCES_ACTIVITY,
+        content: {
+          sources: [
+            {
+              title: "Coffee",
+              url: "https://en.wikipedia.org/wiki/Coffee",
+            },
+            {
+              title: "Coffee production in Ethiopia",
+              url: "https://en.wikipedia.org/wiki/Coffee_production_in_Ethiopia",
+            },
+          ],
+        },
+      });
+    },
+  },
+  {
+    words: /\bdelete\b/i,
+    title: "Delete a file",
+    play: async (turn) => {
+      await say(turn, "I found the file.");
+      const args = { path: "notes/old.txt", size: "12 KB" };
+      const toolCallId = callTool(turn, "delete_file", args);
+      return [
+        {
+          // Its answer then says which call it is for.
+          id: toolCallId,
+          reason: "tool_approval",
+          toolCallId,
+          metadata: { toolName: "delete_file", args },
+        },
+      ];
+    },
+  },
+  {
+    words: /\bchoose\b/i,
+    title: "Let me choose",
+    play: async () => [
+      {
+        id: randomUUID(),
+        reason: "input_required",
+        message: "Which size would you like?",
+        responseSchema: {
+          type: "object",
+          properties: {
+            size: { type: "string", enum: ["Small", "Medium", "Large"] },
+          },
+          required: ["size"],
+        },
+      },
+    ],
   },
   {
     words: /\bformat/i,
@@ -121,8 +183,13 @@ export class DemoAgent extends AbstractAgent implements ServerAgent {
       const send: Send = (event) => subscriber.next(event as BaseEvent);
       send({ type: EventType.RUN_STARTED, threadId, runId });
       answer({ input, send, signal, pace }).then(
-        () => {
-          send({ type: EventType.RUN_FINISHED, threadId, runId });
+        (interrupts) => {
+          send({
+            type: EventType.RUN_FINISHED,
+            threadId,
+            runId,
+            ...(interrupts && { outcome: { type: "interrupt", interrupts } }),
+          });
           subscriber.complete();
         },
         // A stopped answer is not a failure; the server ends the run itself.
@@ -133,9 +200,11 @@ export class DemoAgent extends AbstractAgent implements ServerAgent {
   }
 }
 
-async function answer(turn: Turn): Promise<void> {
+async function answer(turn: Turn): Promise<Interrupt[] | void> {
   const { messages, tools } = turn.input;
   if (tools.some(({ name }) => name === "ajoraSuggest")) return suggest(turn);
+
+  if (turn.input.resume?.length) return goOn(turn, turn.input.resume);
 
   const last = messages.at(-1);
   if (last?.role === "tool") {
@@ -191,6 +260,53 @@ async function reason(
   }
   send({ type: EventType.REASONING_MESSAGE_END, messageId });
   send({ type: EventType.REASONING_END, messageId });
+}
+
+/** After the user answered. */
+async function goOn(
+  turn: Turn,
+  resume: NonNullable<RunAgentInput["resume"]>,
+): Promise<void> {
+  const { interruptId, status, payload } = resume[0];
+  const answer = payload as { approved?: boolean; size?: string } | undefined;
+  if (typeof answer?.approved === "boolean") {
+    sendResult(
+      turn,
+      interruptId,
+      answer.approved ? "Deleted" : "The user declined.",
+    );
+  }
+  await say(
+    turn,
+    status === "cancelled"
+      ? "All right, I leave it."
+      : answer?.size
+        ? `One ${answer.size.toLowerCase()} it is.`
+        : answer?.approved
+          ? "The file is gone."
+          : "I kept the file.",
+  );
+}
+
+async function useTool(
+  turn: Turn,
+  name: string,
+  args: object,
+  result: string,
+): Promise<void> {
+  const toolCallId = callTool(turn, name, args);
+  await sleep(turn.pace * 20, undefined, { signal: turn.signal });
+  sendResult(turn, toolCallId, result);
+}
+
+function sendResult({ send }: Turn, toolCallId: string, content: string): void {
+  send({
+    type: EventType.TOOL_CALL_RESULT,
+    toolCallId,
+    messageId: randomUUID(),
+    role: "tool",
+    content,
+  });
 }
 
 function callTool({ send }: Turn, toolCallName: string, args: object): string {

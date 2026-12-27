@@ -1,6 +1,6 @@
 {
   "name": "@ajora/server",
-  "version": "0.3.0",
+  "version": "1.0.1",
   "description": "The server for @ajora/react-native: runs AG-UI agents, streams their answers and guards every chat.",
   "keywords": [
     "ag-ui",
@@ -63,6 +63,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
+    "fast-json-patch": "^3.1.1",
     "image-size": "2.1.0",
     "js-tiktoken": "1.0.21",
     "jsonwebtoken": "9.0.3"

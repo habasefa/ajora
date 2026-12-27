@@ -42,18 +42,20 @@ function formatBytes(bytes: number): string {
     : `${Math.round(bytes / 1024)} KB`;
 }
 
+export interface ComposerNoticeProps {
+  text: string;
+  action?: { label: string; onPress: () => void };
+  onDismiss: () => void;
+  dismissLabel: string;
+}
+
 /** Says next to the text box what the last action there could not do. */
 export function ComposerNotice({
   text,
   action,
   onDismiss,
   dismissLabel,
-}: {
-  text: string;
-  action?: { label: string; onPress: () => void };
-  onDismiss: () => void;
-  dismissLabel: string;
-}) {
+}: ComposerNoticeProps) {
   const { colors } = useAjoraTheme();
   useEffect(() => {
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(text);

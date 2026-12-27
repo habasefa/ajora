@@ -16,6 +16,10 @@ import {
   type BottomSheetBackdropProps,
 } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons/static";
+import {
+  AjoraChatDefaultLabels,
+  useAjoraChatConfiguration,
+} from "../../providers/AjoraChatConfigurationProvider";
 import { useAjoraTheme } from "../../providers/AjoraThemeProvider";
 
 // ============================================================================
@@ -134,7 +138,7 @@ export const ModelsSheet = forwardRef<BottomSheetModal, ModelsSheetProps>(
       onSelect,
       onClose,
       models,
-      title = "Select Model",
+      title: customTitle,
       testID = "models-sheet",
       icons: customIcons,
       containerStyle,
@@ -156,6 +160,8 @@ export const ModelsSheet = forwardRef<BottomSheetModal, ModelsSheetProps>(
     // Theme - Priority: colorOverrides > global theme (user custom > default)
     // ========================================================================
 
+    const labels = useAjoraChatConfiguration()?.labels ?? AjoraChatDefaultLabels;
+    const title = customTitle ?? labels.modelSheetTitle;
     const theme = useAjoraTheme();
 
     const colors = useMemo(
@@ -407,7 +413,7 @@ export const ModelsSheet = forwardRef<BottomSheetModal, ModelsSheetProps>(
               />
             )}
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              No models available
+              {labels.modelSheetEmpty}
             </Text>
           </View>
         </BottomSheetModal>

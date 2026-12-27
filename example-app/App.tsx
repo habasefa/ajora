@@ -1,38 +1,65 @@
-import React from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { StatusBar, StyleSheet } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import React, { useState } from "react";
+import { StatusBar, StyleSheet, Text, Pressable, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { AjoraChat, AjoraProvider, AjoraThemeProvider } from "@ajora/react-native";
-import { SpeedTest } from "./SpeedTest";
+import { BrandLook } from "./looks/BrandLook";
+import { DefaultLook } from "./looks/DefaultLook";
+import { OwnLook } from "./looks/OwnLook";
+import { SpeedTestScreen } from "./SpeedTest";
 
-const IS_SPEED_TEST = process.env.EXPO_PUBLIC_SPEED_TEST === "1";
-const RUNTIME_URL =
-  process.env.EXPO_PUBLIC_RUNTIME_URL ?? "http://localhost:3000/api/ajora";
+/** Without a server, the default look answers from a script on the phone. */
+const url = process.env.EXPO_PUBLIC_AJORA_URL;
+
+const LOOKS = {
+  Default: DefaultLook,
+  Brand: BrandLook,
+  Own: OwnLook,
+};
+type Look = keyof typeof LOOKS;
 
 export default function App() {
+  const [look, setLook] = useState<Look>("Default");
+  if (process.env.EXPO_PUBLIC_SPEED_TEST === "1") return <SpeedTestScreen />;
+
+  const Current = LOOKS[look];
   return (
-    <GestureHandlerRootView style={styles.root}>
-      <SafeAreaProvider>
-        <AjoraProvider runtimeUrl={RUNTIME_URL} storage={AsyncStorage}>
-          <AjoraThemeProvider>
-            <StatusBar barStyle="dark-content" />
-            {IS_SPEED_TEST ? (
-              <SafeAreaView style={styles.root}>
-                <SpeedTest />
-              </SafeAreaView>
-            ) : (
-              <AjoraChat agentId="default" safeAreaEdges={["top", "bottom"]} />
-            )}
-          </AjoraThemeProvider>
-        </AjoraProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.root} edges={["top"]}>
+        <StatusBar barStyle="dark-content" />
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {(Object.keys(LOOKS) as Look[]).map((name) => (
+            <Pressable
+              key={name}
+              onPress={() => setLook(name)}
+              style={[styles.tab, name === look && styles.selected]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: name === look }}
+            >
+              <Text style={styles.label}>{name}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Current key={look} url={url} />
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
+  root: { flex: 1, backgroundColor: "#fff" },
+  tabs: {
+    flexDirection: "row",
+    margin: 12,
+    padding: 3,
+    borderRadius: 12,
+    backgroundColor: "#eee",
   },
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 9,
+  },
+  selected: { backgroundColor: "#fff" },
+  label: { fontSize: 14, fontWeight: "500", color: "#222" },
 });

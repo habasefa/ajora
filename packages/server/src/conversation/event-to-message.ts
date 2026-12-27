@@ -1,4 +1,7 @@
 import type {
+  ActivityDeltaEvent,
+  ActivityMessage,
+  ActivitySnapshotEvent,
   BaseEvent,
   Message,
   ToolCall,
@@ -11,6 +14,7 @@ import type {
   ToolCallResultEvent,
 } from "@ag-ui/client";
 import { EventType } from "@ag-ui/client";
+import { applyPatch, type Operation } from "fast-json-patch";
 import { agentEventReader } from "./reasoning";
 
 /**
@@ -42,6 +46,7 @@ export interface ThinkingBlock {
  *    by `parentMessageId` (falling back to the most recent assistant message).
  *  - TOOL_CALL_ARGS accumulates onto the active tool call.
  *  - TOOL_CALL_RESULT emits a separate tool-role Message.
+ *  - ACTIVITY_SNAPSHOT and ACTIVITY_DELTA keep one activity Message up to date.
  *  - Lifecycle / state / custom events are ignored.
  *
  * Empty "holder" messages (no content and no tool calls) are dropped at the end.
@@ -83,6 +88,7 @@ function messagesOfSpeaker(events: BaseEvent[]): Message[] {
   const messages: Message[] = [];
   const assistantById = new Map<string, AssistantMessage>();
   const toolCallById = new Map<string, ToolCall>();
+  const activityById = new Map<string, ActivityMessage>();
   let lastAssistantId: string | null = null;
 
   // Reasoning is collected and attached to the next assistant message, as
@@ -199,6 +205,40 @@ function messagesOfSpeaker(events: BaseEvent[]): Message[] {
           toolCallId: e.toolCallId,
         };
         messages.push(toolMsg);
+        break;
+      }
+
+      case EventType.ACTIVITY_SNAPSHOT: {
+        const { messageId, activityType, content, replace } =
+          event as ActivitySnapshotEvent;
+        const known = activityById.get(messageId);
+        if (known) {
+          if (replace !== false)
+            Object.assign(known, { activityType, content });
+          break;
+        }
+        const activity: ActivityMessage = {
+          id: messageId,
+          role: "activity",
+          activityType,
+          content,
+        };
+        activityById.set(messageId, activity);
+        messages.push(activity);
+        break;
+      }
+
+      case EventType.ACTIVITY_DELTA: {
+        const { messageId, patch } = event as ActivityDeltaEvent;
+        const activity = activityById.get(messageId);
+        if (!activity) break;
+        // The event is stored, so it must not change with the message.
+        activity.content = applyPatch(
+          activity.content,
+          patch as Operation[],
+          false,
+          false,
+        ).newDocument;
         break;
       }
 

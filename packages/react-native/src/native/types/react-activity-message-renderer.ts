@@ -1,6 +1,6 @@
 import { ActivityMessage } from "../../ag-ui";
 import type { AbstractAgent } from "../../ag-ui";
-import { z } from "zod";
+import type { AjoraSchema } from "../../core";
 
 export interface ReactActivityMessageRenderer<TActivityContent> {
   /**
@@ -14,7 +14,7 @@ export interface ReactActivityMessageRenderer<TActivityContent> {
   /**
    * Schema describing the activity content payload.
    */
-  content: z.ZodSchema<TActivityContent>;
+  content: AjoraSchema<TActivityContent>;
   /**
    * React component invoked to render the activity message.
    */

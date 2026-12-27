@@ -9,6 +9,12 @@ vi.mock("@react-native-vector-icons/ionicons/static", () => ({
   default: ({ name }: { name: string }) => <i>{`ionicons:${name}`}</i>,
 }));
 
+const direction = vi.hoisted(() => ({ isRTL: false }));
+vi.mock("react-native", () => ({
+  I18nManager: direction,
+  View: ({ style, children }: any) => <b title={JSON.stringify(style)}>{children}</b>,
+}));
+
 import { AjoraIcon, AjoraIconFamiliesProvider } from "../icons";
 
 afterEach(() => {
@@ -41,4 +47,20 @@ it("shows a default icon for an unknown family, and warns once", () => {
   expect(screen.getAllByText("ionicons:sparkles-outline")).toHaveLength(2);
   expect(warn).toHaveBeenCalledTimes(1);
   expect(warn.mock.calls[0][0]).toContain("iconFamilies={{ Entypo }}");
+});
+
+it("turns arrows around in right-to-left languages, and nothing else", () => {
+  direction.isRTL = true;
+  render(
+    <>
+      <AjoraIcon name="chevron-forward" />
+      <AjoraIcon name="play-forward-circle" />
+    </>,
+  );
+  direction.isRTL = false;
+
+  const mirrored = screen.getAllByTitle(/scaleX":-1/);
+  expect(mirrored.map((icon: any) => icon.textContent)).toEqual([
+    "ionicons:chevron-forward",
+  ]);
 });

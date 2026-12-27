@@ -18,6 +18,11 @@ import {
 import Ionicons, {
   type IoniconsIconName,
 } from "@react-native-vector-icons/ionicons/static";
+import {
+  AjoraChatDefaultLabels,
+  type AjoraChatLabels,
+  useAjoraChatConfiguration,
+} from "../../providers/AjoraChatConfigurationProvider";
 import { useAjoraTheme } from "../../providers/AjoraThemeProvider";
 import { type AttachmentSource } from "../../lib/fileSystem";
 
@@ -93,23 +98,23 @@ export interface AttachmentSheetProps {
 // Constants
 // ============================================================================
 
-const DEFAULT_ATTACHMENT_OPTIONS: AttachmentOption[] = [
+const defaultOptions = (labels: AjoraChatLabels): AttachmentOption[] => [
   {
     id: "camera",
-    label: "Camera",
-    description: "Take a photo or video",
+    label: labels.attachmentCameraLabel,
+    description: labels.attachmentCameraHint,
     icon: "camera-outline",
   },
   {
     id: "gallery",
-    label: "Gallery",
-    description: "Choose from your photos",
+    label: labels.attachmentPhotosLabel,
+    description: labels.attachmentPhotosHint,
     icon: "images-outline",
   },
   {
     id: "files",
-    label: "Files",
-    description: "Select documents or files",
+    label: labels.attachmentFilesLabel,
+    description: labels.attachmentFilesHint,
     icon: "document-outline",
   },
 ];
@@ -125,7 +130,7 @@ export const AttachmentSheet = forwardRef<
   {
     onSelect,
     onClose,
-    options = DEFAULT_ATTACHMENT_OPTIONS,
+    options: customOptions,
     testID = "attachment-sheet",
     containerStyle,
     sheetContentStyle,
@@ -144,6 +149,8 @@ export const AttachmentSheet = forwardRef<
   // Theme - Priority: colorOverrides > global theme (user custom > default)
   // ========================================================================
 
+  const labels = useAjoraChatConfiguration()?.labels ?? AjoraChatDefaultLabels;
+  const options = customOptions ?? defaultOptions(labels);
   const theme = useAjoraTheme();
 
   const colors = useMemo(
@@ -204,7 +211,7 @@ export const AttachmentSheet = forwardRef<
       style={[styles.title, { color: colors.text }, sheetTitleStyle]}
       testID={testID}
     >
-      Add Attachment
+      {labels.attachmentSheetTitle}
     </Text>
   );
 
@@ -270,7 +277,7 @@ export const AttachmentSheet = forwardRef<
     >
       <BottomSheetView style={[styles.container, sheetHeaderStyle]}>
         {renderHeader
-          ? renderHeader({ title: "Add Attachment", onClose: handleDismiss })
+          ? renderHeader({ title: labels.attachmentSheetTitle, onClose: handleDismiss })
           : defaultRenderHeader()}
 
         <View style={[styles.optionsContainer, optionsContainerStyle]}>

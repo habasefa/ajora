@@ -1,4 +1,4 @@
-import { Message } from "../../ag-ui";
+import type { Interrupt, Message } from "../../ag-ui";
 import { DynamicSuggestionsConfig, FrontendTool } from "../types";
 
 export interface MockAgentOptions {
@@ -14,6 +14,7 @@ export interface MockAgentOptions {
 
 export class MockAgent {
   public messages: Message[] = [];
+  public pendingInterrupts: Interrupt[] = [];
   public state: Record<string, any> = {};
   public agentId?: string;
   public threadId?: string;

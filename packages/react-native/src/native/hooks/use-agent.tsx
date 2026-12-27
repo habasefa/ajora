@@ -12,18 +12,22 @@ export enum UseAgentUpdate {
   OnMessagesChanged = "OnMessagesChanged",
   OnStateChanged = "OnStateChanged",
   OnRunStatusChanged = "OnRunStatusChanged",
+  /** The agent asks something, or has the answer. */
+  OnInterruptsChanged = "OnInterruptsChanged",
 }
 
 const ALL_UPDATES: UseAgentUpdate[] = [
   UseAgentUpdate.OnMessagesChanged,
   UseAgentUpdate.OnStateChanged,
   UseAgentUpdate.OnRunStatusChanged,
+  UseAgentUpdate.OnInterruptsChanged,
 ];
 
 const PARTS: Record<UseAgentUpdate, keyof AgentChanges> = {
   [UseAgentUpdate.OnMessagesChanged]: "messages",
   [UseAgentUpdate.OnStateChanged]: "state",
   [UseAgentUpdate.OnRunStatusChanged]: "runStatus",
+  [UseAgentUpdate.OnInterruptsChanged]: "interrupts",
 };
 
 const subscribeToNothing = () => () => {};

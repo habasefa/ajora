@@ -163,15 +163,22 @@ Your component then also has to keep the draft.
 Give the provider a place to store them:
 
 ```tsx
+import { AjoraProvider } from "@ajora/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useSession } from "./session";
 
-<AjoraProvider
-  runtimeUrl={runtimeUrl}
-  storage={AsyncStorage}
-  storageKey={`ajora:${user.id}`}
->
-  {children}
-</AjoraProvider>;
+export function Assistant({ children }: { children: React.ReactNode }) {
+  const { user } = useSession();
+  return (
+    <AjoraProvider
+      runtimeUrl={runtimeUrl}
+      storage={AsyncStorage}
+      storageKey={`ajora:${user.id}`}
+    >
+      {children}
+    </AjoraProvider>
+  );
+}
 ```
 
 Anything with `getItem`, `setItem` and `removeItem` fits, whether it answers at

@@ -15,6 +15,8 @@ export {
   type AttachmentPreviewItem,
 } from "./AjoraChatInput";
 
+export type { AjoraVoiceInputProps } from "./input/voice";
+
 export {
   AjoraMentionSuggestions,
   type MentionSuggestion,
@@ -125,6 +127,9 @@ export { AjoraPopup, type AjoraPopupProps } from "./AjoraPopup";
 
 export { WildcardToolCallRender } from "./WildcardToolCallRender";
 
+export { AjoraChatSources, type AjoraChatSourcesProps } from "./AjoraChatSources";
+export { SOURCES_ACTIVITY, type AjoraSource } from "../../lib/sources";
+
 // Chat Empty State
 export {
   AjoraChatEmptyState,
@@ -160,3 +165,17 @@ export type {
   AjoraErrorDescription,
   DescribeError,
 } from "../../lib/describe-error";
+
+export {
+  AjoraApprovalCard,
+  type AjoraApprovalCardProps,
+  type AjoraApprovalDetail,
+  type AjoraApprovalState,
+} from "./AjoraApprovalCard";
+
+export {
+  AjoraChatInterrupts,
+  type AjoraChatInterruptsProps,
+  type AjoraInterruptProps,
+  type RenderInterrupt,
+} from "./AjoraChatInterrupts";

@@ -1,5 +1,6 @@
 import {
   Ajora,
+  type AjoraChatProps,
   defineToolCallRenderer,
   themePresets,
   WildcardToolCallRender,
@@ -46,7 +47,13 @@ const starters = [
 ];
 
 /** The default chat with a brand on it: colors, type, words and one card. */
-export function BrandLook({ url }: { url?: string }) {
+export function BrandLook({
+  url,
+  input,
+}: {
+  url?: string;
+  input?: AjoraChatProps["input"];
+}) {
   return (
     <Ajora
       url={url}
@@ -67,6 +74,7 @@ export function BrandLook({ url }: { url?: string }) {
       provider={{ renderToolCalls: toolCalls }}
       chat={{
         safeAreaEdges: ["bottom"],
+        input,
         starterSuggestions: starters,
         labels: {
           chatInputPlaceholder: "Where to next?",

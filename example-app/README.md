@@ -84,3 +84,19 @@ EXPO_PUBLIC_SPEED_TEST=1 npx expo start --no-dev --minify --clear
 The results are on the screen and in the log of the device, after `SPEED`.
 Repeat a run that missed a target: an emulator sometimes stops drawing for a
 moment by itself. What counts in the end is a real, low-cost phone.
+
+## Pictures for the guides
+
+`EXPO_PUBLIC_SCREENSHOTS=1` shows one screen without the tabs. Launch arguments say which one, and what
+to send, so that a picture can be taken again without touching the simulator. Build a release with the
+address of the demo server, install it, and:
+
+```bash
+xcrun simctl status_bar booted override --time 9:41 --batteryLevel 100
+xcrun simctl launch booted com.hab-asefa.exampleapp \
+  -scene chat -message "Plan a weekend in Lisbon"
+xcrun simctl io booted screenshot chat.png
+```
+
+The scenes are `chat`, `demo`, `brand`, `own`, `sidebar`, `sheet` and `popup`; see
+[Screenshots.tsx](Screenshots.tsx). iOS only.

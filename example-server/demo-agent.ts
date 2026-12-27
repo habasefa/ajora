@@ -61,10 +61,13 @@ const SCRIPTS: {
       await useTool(
         turn,
         "get_weather",
-        { city: "Addis Ababa" },
-        JSON.stringify({ city: "Addis Ababa", celsius: 21, sky: "clear" }),
+        { city: "Lisbon" },
+        JSON.stringify({ city: "Lisbon", celsius: 21, sky: "Clear" }),
       );
-      await say(turn, "It is **21 °C** and clear in Addis Ababa.");
+      await say(
+        turn,
+        "It is **21 °C** and clear in Lisbon, with a light wind from the sea. Good weather for the walk through Alfama.",
+      );
     },
   },
   {
@@ -74,7 +77,10 @@ const SCRIPTS: {
       await useTool(turn, "search_web", { query: "coffee" }, "3 results");
       await useTool(turn, "read_page", { page: 1 }, "Coffee is from Ethiopia.");
       await useTool(turn, "read_page", { page: 2 }, "Error: No such page");
-      await say(turn, "Coffee comes from Ethiopia. One page was missing.");
+      await say(
+        turn,
+        "Coffee comes from Ethiopia. From there it reached Yemen, and then the rest of the world. One of the pages could not be read.",
+      );
       turn.send({
         type: EventType.ACTIVITY_SNAPSHOT,
         messageId: randomUUID(),
@@ -146,9 +152,22 @@ const SCRIPTS: {
     words: /\bbreak\b/i,
     title: "Break halfway",
     play: async (turn) => {
-      await say(turn, "This answer stops in the middle of a");
+      await say(
+        turn,
+        "Start at the market by the river. For the break at noon, there is a small",
+      );
       throw new Error("The demo agent broke on purpose.");
     },
+  },
+  {
+    words: /\bweekend\b/i,
+    title: "Plan a weekend in Lisbon",
+    play: (turn) => say(turn, WEEKEND),
+  },
+  {
+    words: /\binterest\b/i,
+    title: "Explain compound interest",
+    play: (turn) => say(turn, INTEREST),
   },
 ];
 
@@ -365,6 +384,45 @@ Some **bold**, some *italic* and \`code\`.
 \`\`\`ts
 const answer = 42;
 \`\`\`
+`;
+
+const WEEKEND = `Two days are enough for the old town and the river.
+
+### Saturday
+- **Morning:** Alfama on foot, before it gets warm
+- **Afternoon:** the castle, then coffee by the river
+
+### Sunday
+- **Morning:** tram to Belém
+- **Afternoon:** the tile museum
+
+| Getting around | Good for |
+| --- | --- |
+| On foot | Alfama, Baixa |
+| Tram | Belém, the hills |
+| Train | A trip to Sintra |
+
+Shall I look up the weather?
+`;
+
+const INTEREST = `Interest is paid on the interest of the years before, so the amount grows faster every year:
+
+$$A = P (1 + r)^t$$
+
+Here *P* is what you start with, *r* the rate and *t* the years.
+
+\`\`\`ts
+const grow = (start: number, rate: number, years: number) =>
+  start * (1 + rate) ** years;
+
+grow(1000, 0.05, 10); // 1628.89
+\`\`\`
+
+| Years | At 5 % |
+| --- | --- |
+| 10 | 1,629 |
+| 20 | 2,653 |
+| 30 | 4,322 |
 `;
 
 const LONG = Array.from(

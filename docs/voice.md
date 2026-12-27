@@ -49,7 +49,7 @@ sends the same recording. The file is deleted from the phone right after.
 
 ## The server
 
-[`@ajora/server`](../packages/server/README.md) needs a `transcriptionService`.
+[`@ajora/server`](server.md) needs a `transcriptionService`.
 Any provider works; this one speaks OpenAI's protocol, which many share:
 
 ```ts

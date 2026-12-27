@@ -1,111 +1,79 @@
 # Chat UI
 
-Ajora provides complete shells and a set of lower-level components:
+| Component      | What it is                                                                           |
+| -------------- | ------------------------------------------------------------------------------------ |
+| `Ajora`        | A whole chat with everything around it. Its `chat` prop takes all props on this page |
+| `AjoraChat`    | The chat alone, inside an `AjoraProvider`                                            |
+| `AjoraPopup`   | A button that opens the chat in a modal                                              |
+| `AjoraSidebar` | A closed text box at the bottom that opens the chat in a sheet                       |
 
-- `Ajora`: a chat with everything around it. Its `chat` prop takes all props on
-  this page. See [Getting started](getting-started.md).
-- `AjoraChat`: the chat alone, inside an `AjoraProvider`.
-- `AjoraPopup`: a modal chat opened by a floating toggle.
-- `AjoraSidebar`: a collapsed input bar that opens a bottom sheet.
+They all show the same chat, with the same history, suggestions and tools. The examples here use
+`AjoraChat`; with `Ajora`, write `<Ajora chat={{ labels }} />` instead of `<AjoraChat labels={labels} />`.
 
-All use the same connection, history, suggestions, and tool rendering. To draw
-everything yourself, see [Draw the chat yourself](own-ui.md).
-
-## Full-screen chat
+## Full screen
 
 ```tsx
 <AjoraChat
-  agentId="default"
-  threadId={activeThreadId}
+  safeAreaEdges={["top", "bottom"]}
   labels={{
-    chatInputPlaceholder: "Ask about your account...",
+    chatInputPlaceholder: "Ask about your trip",
     chatDisclaimerText: "AI can make mistakes. Check important information.",
   }}
 />
 ```
 
-The parent must give the chat a bounded height, such as `flex: 1`.
+The chat fills its parent, which needs a height, such as `flex: 1`.
 
-A chat that fills the screen should also fill the space behind the status bar
-and the navigation bar. Name the edges it reaches, and leave out the
-`SafeAreaView`, or the space is added twice:
+`safeAreaEdges` names the edges of the screen that the chat reaches. It then also fills the space behind the
+system bars, and messages fade out below them. Do not put it into a `SafeAreaView` as well, or the space is
+added twice. Below a header of your own, use `["bottom"]`. `Ajora` uses both edges by itself.
 
-```tsx
-<AjoraChat safeAreaEdges={["top", "bottom"]} />
-```
+`AjoraChat` leaves the icons of the status bar to you: set `StatusBar` to match `colors.background`.
 
-Messages then fade out below the status bar. Below a header of your own, use
-`["bottom"]`. The color of the status bar's icons belongs to the app: set it with
-`StatusBar` to match `colors.background`.
+## Popup
 
-## Floating popup
-
-`AjoraPopup` renders a toggle button and a modal containing the chat. The
-default state is open; set `defaultOpen={false}` for a closed launcher:
+<img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/popup-light.webp" alt="A city guide with a round chat button in the lower corner" width="260" />
 
 ```tsx
-export function SupportRoot() {
+import { AjoraPopup, AjoraProvider } from "@ajora/react-native";
+import type { ReactNode } from "react";
+import { View } from "react-native";
+
+export function WithSupport({ children }: { children: ReactNode }) {
   return (
-    <View style={{ flex: 1 }}>
-      <AppNavigator />
-      <AjoraPopup agentId="support" defaultOpen={false} />
-    </View>
+    <AjoraProvider runtimeUrl={process.env.EXPO_PUBLIC_AJORA_URL}>
+      <View style={{ flex: 1 }}>
+        {children}
+        <AjoraPopup agentId="support" defaultOpen={false} />
+      </View>
+    </AjoraProvider>
   );
 }
 ```
 
-The popup should be mounted above the screen that it overlays. Give its
-container a full-screen layout when the trigger needs to float over the
-entire navigator.
+It starts open unless you set `defaultOpen={false}`. Put it next to the content that it covers, in a parent that
+fills the screen. `header` replaces the header of the modal, and `labels.modalHeaderTitle` its title.
 
-## Sidebar sheet
+## Sheet
 
-`AjoraSidebar` shows a collapsed composer bar while closed and expands into a
-bottom sheet when pressed. Its resting state is closed; pass `defaultOpen` to
-open it immediately.
+<img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/sidebar-light.webp" alt="The same city guide with a closed text box at the bottom that says: Ask about this guide" width="260" />
+<img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/sheet-light.webp" alt="The chat open in a sheet above the guide" width="260" />
 
 ```tsx
-export function AppShell() {
-  return (
-    <View style={{ flex: 1 }}>
-      <MainContent />
-      <AjoraSidebar
-        agentId="default"
-        defaultOpen={false}
-        collapsedPlaceholder="Ask Ajora..."
-      />
-    </View>
-  );
-}
+<View style={{ flex: 1 }}>
+  {children}
+  <AjoraSidebar collapsedPlaceholder="Ask about this guide" />
+</View>
 ```
 
-The sidebar uses an absolute overlay and should be a sibling of your content,
-not a child of a small, clipped view.
+It starts closed; `defaultOpen` opens it. Like the popup, it has to be next to your content and not inside a small
+view. `collapsed` replaces the closed text box with a component of yours, which gets `onPress`.
 
-## Common chat props
-
-| Prop                    | Type                           | Purpose                                             |
-| ----------------------- | ------------------------------ | --------------------------------------------------- |
-| `agentId`               | `string`                       | Selects the runtime agent; defaults to `"default"`  |
-| `threadId`              | `string`                       | Selects or creates a conversation                   |
-| `modelId`               | `string`                       | Selects the runtime model                           |
-| `labels`                | `Partial<AjoraChatLabels>`     | Replaces bundled accessibility and UI copy          |
-| `starterSuggestions`    | `Suggestion[]`                 | Shows static suggestions in the empty state         |
-| `suggestions`           | `Suggestion[]`                 | Replaces the configured suggestions after an answer |
-| `textSelectable`        | `boolean`                      | Allows or prevents selecting message text           |
-| `isLoading`             | `boolean`                      | Shows app-owned initialization/loading state        |
-| `isModalDefaultOpen`    | `boolean`                      | Sets the initial popup/sidebar state                |
-| `inputProps`            | `Partial<AjoraChatInputProps>` | Controls composer text, pickers, and icons          |
-| `style`                 | `ViewStyle`                    | Overrides the root chat style                       |
-| `textRenderer`          | function                       | Renders both message roles                          |
-| `userTextRenderer`      | function                       | Renders only user message text                      |
-| `assistantTextRenderer` | function                       | Renders only assistant message text                 |
-
-See the [API reference](api-reference.md) for the complete public prop list.
+There is a [known limit](localization-and-accessibility.md#known-limits) for screen readers on iPhone.
 
 ## Suggestions
 
-Static starter suggestions are useful before an agent has context:
+Fixed suggestions for a new chat:
 
 ```tsx
 import { AjoraChat, type Suggestion } from "@ajora/react-native";
@@ -116,14 +84,12 @@ const starters: Suggestion[] = [
     title: "Billing",
     message: "Help me understand my latest bill",
     icon: "receipt-outline",
-    iconFamily: "Ionicons",
   },
   {
     id: "account",
     title: "Account",
     message: "How do I update my profile?",
     icon: "person-outline",
-    iconFamily: "Ionicons",
   },
 ];
 
@@ -142,7 +108,8 @@ import MaterialIcons from "@react-native-vector-icons/material-icons";
 </AjoraProvider>;
 ```
 
-Dynamic suggestions are configured with a hook mounted under the provider:
+The agent can also suggest what to ask next. This is a hook, for a component inside the provider or
+inside `Ajora`:
 
 ```tsx
 function SupportSuggestions() {
@@ -158,8 +125,8 @@ function SupportSuggestions() {
 }
 ```
 
-The config can be static (`suggestions`) or dynamic (`instructions`). `available`
-says when they are asked for, and you can change it at any time:
+Pass `suggestions` instead of `instructions` for a fixed list. `available` says when they are
+shown, and you can change it at any time:
 
 | `available`              | New chat | After an answer |
 | ------------------------ | -------- | --------------- |
@@ -172,10 +139,13 @@ Each dynamic request is a model run, so you may want to let users turn
 suggestions after an answer off:
 
 ```tsx
-useConfigureSuggestions({
-  instructions: "Suggest short next questions.",
-  available: followUpsEnabled ? "always" : "before-first-message",
-});
+function NextQuestions({ isOn }: { isOn: boolean }) {
+  useConfigureSuggestions({
+    instructions: "Suggest short next questions.",
+    available: isOn ? "always" : "before-first-message",
+  });
+  return null;
+}
 ```
 
 Turning them off also removes the ones on screen and stops a request that is
@@ -187,71 +157,29 @@ something else.
 If your app has its own suggestions, for example saved with the conversation,
 pass them as `suggestions`. An empty array shows none.
 
-## History
+## Composer
 
-`AjoraChat` uses `useHistory` internally. It loads the latest page, exposes
-older-message pagination, and prevents stale responses from overwriting a
-newer thread selection.
-
-For a custom list, call `useHistory` yourself:
-
-```tsx
-function HistoryControls({
-  activeThreadId,
-}: {
-  activeThreadId: string | undefined;
-}) {
-  const history = useHistory({
-    agentId: "default",
-    threadId: activeThreadId,
-    pageSize: 40,
-  });
-
-  return history.hasMore ? (
-    <Button
-      title={history.isLoadingMore ? "Loading..." : "Load earlier"}
-      disabled={history.isLoadingMore}
-      onPress={history.loadMore}
-    />
-  ) : null;
-}
-```
-
-Do not render and control the same message array from two independent agent
-instances. Reuse the `agentId` and `threadId` consistently across chat and
-history hooks.
-
-## Composer customization
-
-Use `inputProps` for common controls:
+`inputProps` changes the text box and what is around it:
 
 ```tsx
 <AjoraChat
   inputProps={{
-    value: message,
-    onChange: setMessage,
     placeholder: "Describe the issue",
     maxLines: 5,
-    showAgentSelector: true,
-    agents,
-    selectedAgentId,
-    onAgentSelect: (agent) => setSelectedAgentId(agent.id),
-    models,
-    selectedModelId,
-    onModelSelect: (model) => setSelectedModelId(model.id),
+    compactWhenIdle: true,
+    disclaimerPlacement: "list",
   }}
 />
 ```
 
-Other options change its shape or replace one part of it:
-
+- `models`, `selectedModelId` and `onModelSelect` add a [model picker](core-concepts.md#models).
+  `agents`, `selectedAgentId`, `onAgentSelect` and `showAgentSelector` do the same for agents.
 - `compactWhenIdle` shrinks the composer to one row while it is empty and not
   focused.
 - `disclaimerPlacement="list"` shows the disclaimer once, below the latest
   finished answer. `"above"` keeps it just above the composer.
 - `attachmentOptions` changes the choices in the attachment sheet.
-  `attachmentPicker` replaces the sheet; files chosen through its `onSelect` are
-  still checked and uploaded by Ajora.
+  `attachmentPicker` replaces the sheet. See [Attachments](attachments.md#change-the-sheet).
 - `icons` replaces single icons: `send`, `stop`, `attachment`, `model`,
   `settings`, and `microphone`.
 - `settingsButton` replaces the settings button and its agent picker.
@@ -259,14 +187,13 @@ Other options change its shape or replace one part of it:
 - `voiceInput` adds a [microphone](voice.md).
 - `isRunning` shows the stop button for a run that your app started itself.
 
-While an answer arrives, a message can already be sent: it waits above the
-composer, where it can be edited or removed, and follows when the answer is
-finished. After an error or Stop, it goes back to the text box. A long press on
-a message of the user offers to edit it, which replaces it and all that came
+A message can be sent [while an answer arrives](offline-and-resume.md#sending-while-an-answer-arrives).
+A long press on a message of the user offers to edit it, which replaces it and all that came
 after it. `@ajora/server` stores the new text from 1.0.1 on.
 
 An app that controls `value` itself gets neither: the text is then its own. To
-keep what the user wrote, use [`storage`](core-concepts.md) instead of `value`.
+keep what the user wrote, use
+[`storage`](offline-and-resume.md#keep-drafts-when-the-app-is-closed) instead of `value`.
 
 For a fully custom composer, pass the `input` slot. A slot component receives
 the normal `AjoraChatInputProps`, including Ajora's send and stop handlers:
@@ -295,66 +222,103 @@ export function Screen() {
 
 ## Slots
 
-The chat view supports component slots for the message list, composer,
-suggestions, thinking indicator, empty state, loading state, and error UI.
+Each part of the chat is a slot that takes a component of yours, or props for the one that is there:
+
+```tsx
+import { AjoraChat, useAjoraColors } from "@ajora/react-native";
+import { Text, View } from "react-native";
+
+function Welcome() {
+  const colors = useAjoraColors();
+  return (
+    <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
+      <Text style={{ color: colors.text, fontSize: 24 }}>Good morning</Text>
+    </View>
+  );
+}
+
+export function Screen() {
+  return (
+    <AjoraChat
+      // A component of yours
+      emptyState={Welcome}
+      // Props for the built-in one
+      thinkingIndicator={{ text: "One moment" }}
+    />
+  );
+}
+```
+
+| Slot                   | What it is                                |
+| ---------------------- | ----------------------------------------- |
+| `emptyState`           | A new chat                                |
+| `loadingState`         | While a chat loads                        |
+| `scrollView`           | The list of messages                      |
+| `messageView`          | The messages. Takes props only, see below |
+| `thinkingIndicator`    | Until the first word of an answer         |
+| `suggestionView`       | Suggestions after an answer               |
+| `scrollToBottomButton` | The button that leads back to the end     |
+| `errorMessage`         | See [Error handling](error-handling.md)   |
+| `input`                | The composer                              |
+
+`messageView` has slots of its own: `assistantMessage`, `userMessage`, `thinkingIndicator` and
+`errorMessage`. Thumbs up and down appear once you handle them:
 
 ```tsx
 <AjoraChat
-  messageView={{ assistantMessage: CustomAssistantMessage }}
-  emptyState={WelcomePanel}
-  thinkingIndicator={BrandedThinking}
+  messageView={{
+    assistantMessage: {
+      onThumbsUp: (message) => console.log("good", message.id),
+      onThumbsDown: (message) => console.log("bad", message.id),
+    },
+  }}
 />
 ```
 
-Slot values may be:
+Put your components outside of the screen's component. One that is made inside is a new one on each render
+and loses its state.
 
-- a React component with the slot's expected props;
-- a partial props object for the default component;
-- a string passed as `className` for integrations that support it.
-
-`messageView` takes partial props only: `assistantMessage`, `userMessage`,
-`thinkingIndicator`, `errorMessage`, and the text renderers. Each message slot
-accepts a component or partial props, such as
-`{ assistantMessage: { onThumbsUp } }`. To render every row yourself, use
-`chatView`.
-
-Prefer stable component references. Components declared inside render create a
-new type on every render and can reset subtree state.
+If you replace a control, keep its role, label and disabled state. To replace the whole view, use `chatView`, or
+[draw the chat yourself](own-ui.md).
 
 ## Message text
 
-Side-specific text renderers make it possible to keep Markdown for assistant
-messages while keeping user text plain:
+<img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/math-light.webp" alt="An answer with a formula, a block of code and a table" width="260" />
+
+Answers are Markdown: headings, lists, tables, code, quotes, links and formulas in LaTeX, drawn natively by
+`react-native-enriched-markdown`. `npx ajora init` installs it. Without it, answers are plain text.
+
+Your own renderer can take over for one side or both:
 
 ```tsx
 <AjoraChat
   userTextRenderer={({ content }) => <Text>{content}</Text>}
-  assistantTextRenderer={({ content }) => <CustomMarkdown source={content} />}
+  assistantTextRenderer={({ content, streaming }) => (
+    <Text>
+      {content}
+      {streaming ? " …" : ""}
+    </Text>
+  )}
 />
 ```
 
-`assistantTextRenderer` also receives `streaming`, which is true while the answer
-is still being written.
-
-Keep renderers pure and memoized. They may be called repeatedly while tokens
-stream into the current assistant message.
-
-## Style overrides
-
-Use the [theme](theming-and-customization.md) for your design system. For a single
-part, pass a `style` to its slot:
+Links open only if they use `http`, `https`, `mailto` or `tel`, because the model writes them. For links into
+your app, handle every link yourself:
 
 ```tsx
 <AjoraChat
-  style={{ backgroundColor: "#F7F7F5" }}
-  scrollView={{ contentContainerStyle: { paddingHorizontal: 8 } }}
-  inputProps={{ style: { paddingHorizontal: 8 } }}
   messageView={{
-    userMessage: { messageRenderer: { style: { borderRadius: 16 } } },
-    assistantMessage: { markdownRenderer: { style: { paddingHorizontal: 8 } } },
+    assistantMessage: { onLinkPress: (url) => console.log("open", url) },
   }}
 />
 ```
+
+A renderer runs for each step of an answer, so keep it cheap.
+
+## Style overrides
+
+The [theme](theming-and-customization.md) changes the whole chat, and
+[a `style` on a slot](theming-and-customization.md#one-part-only) one part of it.
 
 ## Scrolling
 
@@ -375,8 +339,8 @@ for example to hide a header.
 
 ## Steps, approvals and sources
 
-What an agent does between two texts is one line, such as "Search web · 3 steps",
-that opens to a list. Give tools a name for people with `labels.toolNames`:
+What an agent does between two texts is a list of steps, one line for each tool. A line opens to the
+arguments and the result. Give tools a name for people with `labels.toolNames`:
 
 ```tsx
 <AjoraChat labels={{ toolNames: { search_web: "Searching the web" } }} />
@@ -386,35 +350,24 @@ Questions of the agent appear below the last message, and
 [sources](hooks-and-tools.md#sources) below the answer. `sourcesView` of
 `assistantMessage` replaces the list of sources.
 
-## Labels and accessibility
+## Labels
 
-Every visible control has a default accessibility label. Override copy through
-`labels`:
+`labels` has every text and accessibility label of the chat:
 
 ```tsx
 <AjoraChat
   labels={{
-    chatToggleOpenLabel: "Open support chat",
-    chatToggleCloseLabel: "Close support chat",
-    assistantMessageToolbarRegenerateLabel: "Create another response",
-    chatLoadingConnecting: "Connecting to support...",
+    chatEmptyStateTitle: "How can I help?",
+    chatInputPlaceholder: "Ask about your trip",
+    assistantMessageToolbarRegenerateLabel: "Another answer",
   }}
 />
 ```
 
-Do not communicate status with color alone. If you replace a control, preserve
-its role, label, focus target, and disabled state.
+[Localization and accessibility](localization-and-accessibility.md) covers translation and screen readers.
 
 ## Errors
 
-The chat catches run failures, shows a short text for users, and calls
-`onSendError` with an `AjoraError`. How the user recovers depends on how far the message got:
-
-- If the run never started, the text and uploaded attachments return to the
-  composer and the message leaves the transcript. Sending again is the retry.
-- If the run had started, or the user has already begun another message, the
-  message stays in the transcript and the error offers "Try again". Retrying
-  replaces the unfinished answer but keeps completed tool calls.
-
-Read [Error handling](error-handling.md) to report errors, change their text or
-button, and send useful errors from your server.
+The chat says in plain words what went wrong, and offers "Try again" where that can help. A message that never
+reached the server goes back to the text box. [Error handling](error-handling.md) shows how to report errors and
+change the texts.

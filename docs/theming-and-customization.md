@@ -1,44 +1,78 @@
-# Theming and customization
+# Theming
 
-Ajora exposes a theme provider, preset themes, direct style props, and
-component slots. Start with the theme so every default component inherits the
-same design tokens.
+A theme sets the colors, type, spacing and corners of every part of the chat. For what a theme cannot do, there are
+[slots](chat-ui.md#slots).
 
-## Use a preset
+<img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/chat-light.webp" alt="An answer in the default light theme" width="240" /> <img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/chat-dark.webp" alt="The same answer in the default dark theme" width="240" /> <img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/brand-light.webp" alt="A chat in green with a sans-serif font" width="240" />
+
+## Change a few colors
 
 ```tsx
-import {
-  AjoraProvider,
-  AjoraThemeProvider,
-  themePresets,
-} from "@ajora/react-native";
-
-<AjoraProvider runtimeUrl={runtimeUrl}>
-  <AjoraThemeProvider theme={themePresets.claude}>
-    <App />
-  </AjoraThemeProvider>
-</AjoraProvider>;
+<Ajora
+  url={process.env.EXPO_PUBLIC_AJORA_URL}
+  theme={{
+    colors: {
+      primary: "#1F6F54",
+      userBubble: "#1F6F54",
+      userBubbleText: "#fff",
+    },
+    borderRadius: { lg: 16 },
+  }}
+/>
 ```
 
-Available presets are `light`, `dark`, `gemini`, `chatgpt`, `claude`,
-`claudeDark`, `neutral`, and `neutralDark`. The default theme has warm colors, one
-clay accent, and a serif font for answers. `neutral` and `neutralDark` are the
-black and white defaults of versions before 0.2.
+What you leave out keeps its default. If you set only `primary`, the text on it is black or white, whichever is
+readable.
 
-Use `darkMode` with a partial theme to start from Ajora's default dark colors:
+## Dark mode
+
+`Ajora` follows the phone. `colorScheme="light"` or `"dark"` fixes it. The app must allow dark mode at all, with
+`"userInterfaceStyle": "automatic"` in `app.json`; `npx ajora init` sets it.
+
+Colors that you set apply to both, so choose them by the scheme:
 
 ```tsx
-<AjoraThemeProvider
-  darkMode
-  theme={{ colors: { primary: "#7C3AED", userBubble: "#6D28D9" } }}
->
+import { Ajora } from "@ajora/react-native";
+import { useColorScheme } from "react-native";
+
+const light = { colors: { primary: "#1F6F54", background: "#F3F7F4" } };
+const dark = { colors: { primary: "#7FD6B4", background: "#0D1512" } };
+
+export default function AssistantScreen() {
+  const isDark = useColorScheme() === "dark";
+  return (
+    <Ajora
+      url={process.env.EXPO_PUBLIC_AJORA_URL}
+      theme={isDark ? dark : light}
+    />
+  );
+}
+```
+
+With `AjoraThemeProvider`, set `darkMode` yourself. It starts from the default dark colors:
+
+```tsx
+<AjoraThemeProvider darkMode theme={{ colors: { primary: "#7FD6B4" } }}>
   {children}
 </AjoraThemeProvider>
 ```
 
-## Create a reusable theme
+## Presets
 
-`createAjoraTheme` deep-merges overrides into a light or dark base:
+```tsx
+<Ajora url={process.env.EXPO_PUBLIC_AJORA_URL} theme={themePresets.neutral} />
+```
+
+There are `light`, `dark`, `gemini`, `chatgpt`, `claude`, `claudeDark`, `neutral` and `neutralDark`. The default theme has
+warm colors, one clay accent and a serif font for answers; `neutral` is black and white. A preset is either light or dark,
+so set `colorScheme` to match.
+
+`createPresetTheme(variant, size, colorScheme)` combines a density with a size: `default`, `minimal`, `bubbles`, `cards` or
+`compact`, in `sm`, `md` or `lg`.
+
+## A theme to reuse
+
+`createAjoraTheme` fills in what is missing from the light or the dark default:
 
 ```tsx
 import { createAjoraTheme } from "@ajora/react-native";
@@ -47,30 +81,24 @@ export const brandTheme = createAjoraTheme(
   {
     colors: {
       primary: "#0F766E",
-      primaryVariant: "#115E59",
       userBubble: "#0F766E",
       userBubbleText: "#FFFFFF",
-      assistantBubble: "#F0FDFA",
-      assistantBubbleText: "#134E4A",
     },
     typography: {
       regular: "Inter-Regular",
       medium: "Inter-Medium",
       bold: "Inter-Bold",
-    },
-    borderRadius: {
-      md: 10,
-      lg: 16,
+      reading: "Inter-Regular",
     },
   },
   "light",
 );
 ```
 
-Define custom fonts with `expo-font` or your app's font loader before rendering
-them. A missing family can cause text to disappear or fall back unexpectedly.
+`reading` is the font of answers and large titles. Load your fonts with `expo-font` before the chat is shown, or text can be
+missing or fall back to another font.
 
-## Theme anatomy
+## What is in a theme
 
 | Token group    | Controls                                                                |
 | -------------- | ----------------------------------------------------------------------- |
@@ -80,13 +108,9 @@ them. A missing family can cause text to disappear or fall back unexpectedly.
 | `borderRadius` | Shared `none` through `full` radii                                      |
 | `shadows`      | `none`, `sm`, `md`, and `lg` shadow presets                             |
 
-Text on `primary` uses `onPrimary`. When you set only `primary`, Ajora picks black
-or white, whichever is readable. Errors use `error` on `errorBackground`.
+Text on `primary` uses `onPrimary`, and errors use `error` on `errorBackground`.
 
-To use the system font for answers, set `typography.reading` to the same family as
-`typography.regular`.
-
-Read tokens in custom components instead of hard-coding defaults:
+Components of your own can read the theme, so that they change with it:
 
 ```tsx
 import { useAjoraColors, useAjoraSpacing } from "@ajora/react-native";
@@ -112,25 +136,9 @@ function CustomBanner() {
 
 `useAjoraTheme()` returns the complete merged theme.
 
-## Presets by layout
+## One part only
 
-`createPresetTheme` combines a visual variant and size:
-
-```tsx
-import { AjoraThemeProvider, createPresetTheme } from "@ajora/react-native";
-
-<AjoraThemeProvider theme={createPresetTheme("compact", "sm", "dark")}>
-  {children}
-</AjoraThemeProvider>;
-```
-
-Available variants are `default`, `minimal`, `bubbles`, `cards`, and
-`compact`. Sizes are `sm`, `md`, and `lg`. Color schemes are `light`, `dark`,
-and `system`; resolve `system` in your app before choosing a base theme.
-
-## Direct style overrides
-
-For local exceptions, pass a `style` to the slot of that part:
+Pass a `style` to the slot of that part:
 
 ```tsx
 <AjoraChat
@@ -144,131 +152,12 @@ For local exceptions, pass a `style` to the slot of that part:
 />
 ```
 
-Prefer tokens for repeated patterns. Direct styles are best for one-off layout
-constraints.
+## Contrast
 
-## Replace a component
-
-The view exposes slots for its major regions. Replace the composer:
-
-```tsx
-import {
-  AjoraChat,
-  AjoraChatInput,
-  type AjoraChatInputProps,
-} from "@ajora/react-native";
-
-function Composer(props: AjoraChatInputProps) {
-  return <AjoraChatInput {...props} autoFocus />;
-}
-
-<AjoraChat input={Composer} />;
-```
-
-Replace message rendering:
-
-```tsx
-<AjoraChat assistantTextRenderer={renderAssistantMarkdown} />
-```
-
-If you replace a component, keep the props that Ajora passes through,
-especially `onSubmitMessage`, `onStop`, `isRunning`, and message data. A custom
-composer may pass `onSubmitMessage` a third argument, `restore`: a function that
-puts the unsent message back and returns `true`, or returns `false` when it
-cannot. Without it, a message that fails to send stays in the transcript with
-"Try again".
-
-Links in messages open only when they use `http`, `https`, `mailto`, or `tel`,
-because the model writes them. To support other schemes, such as your own deep
-links, handle every link in assistant messages yourself:
-
-```tsx
-<AjoraChat messageView={{ assistantMessage: { onLinkPress: openAppLink } }} />
-```
-
-## Theme custom components
-
-Hooks remain available inside custom UI:
-
-```tsx
-function AssistantMarkdown({ content }: { content: string }) {
-  const theme = useAjoraTheme();
-
-  return (
-    <Markdown
-      style={{
-        body: {
-          color: theme.colors.assistantBubbleText,
-          fontSize: theme.typography.sizes.md,
-        },
-      }}
-    >
-      {content}
-    </Markdown>
-  );
-}
-```
-
-## Attachments
-
-The attachment button is hidden until the provider receives an
-`uploadAttachment` function. Ajora handles picking, validation, progress,
-cancellation, retry state, and sends the resulting remote URL in the message.
-
-```tsx
-<AjoraProvider
-  runtimeUrl={runtimeUrl}
-  attachmentLimits={{
-    maxAttachments: 4,
-    maxFileSizeBytes: 10 * 1024 * 1024,
-    allowedMimeTypes: ["image/jpeg", "image/png", "application/pdf"],
-  }}
-  uploadAttachment={async (file, { signal, onProgress }) => {
-    const body = new FormData();
-    body.append("file", {
-      uri: file.uri,
-      name: file.displayName,
-      type: file.mimeType,
-    } as unknown as Blob);
-
-    // uploadWithProgress is a small wrapper around your storage transport.
-    return uploadWithProgress({
-      url: "https://api.example.com/uploads",
-      body,
-      signal,
-      onProgress,
-    });
-  }}
->
-  <AjoraChat />
-</AjoraProvider>
-```
-
-The uploader contract is:
-
-1. Resolve `{ url, key? }` after the file is available to the runtime. Add
-   `mimeType` and `displayName` if the upload converted the file.
-2. Call `onProgress` with values from `0` to `100`.
-3. Observe `signal` and reject with an `AbortError` when canceled.
-4. Reject with a normal `Error` for retryable failures. The attachment then
-   shows a retry control.
-
-Never return a local `file://` URL as the uploaded URL; remote runtimes cannot
-read the device filesystem.
-
-`file:` URIs, local device paths, and raw picked files should stay in the app
-until your uploader has transferred them to trusted storage. Signed URLs
-should be short-lived and scoped to the intended user.
-
-## Accessibility
-
-Theme contrast is not automatically validated. Test light and dark themes
-against WCAG contrast targets, hold text size large enough to remain legible,
-and verify the UI with screen readers. The package exports animation and
-accessibility configuration helpers; respect the device's reduced-motion
-setting when creating custom animation.
+Your colors are not checked for contrast. Try your theme in light and dark, with the largest text size of the phone. See
+[Accessibility](localization-and-accessibility.md#accessibility).
 
 ## Next
 
-- Review [chat component props](chat-ui.md).
-- Use exact type names from the [API reference](api-reference.md).
+- [Replace parts of the chat](chat-ui.md#slots).
+- [Photos and files](attachments.md) have a guide of their own.

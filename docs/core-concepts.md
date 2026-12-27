@@ -1,235 +1,139 @@
 # Core concepts
 
-Ajora separates mobile presentation from agent execution. The app owns the
-runtime URL, authentication, and product UI. The runtime owns agents, models,
-runs, and persistence. Ajora connects those pieces through a provider and
-React hooks.
-
-## Architecture
+Ajora has two halves. The app shows the conversation. The server runs the agent and keeps the chats.
+They talk [AG-UI](https://docs.ag-ui.com/), an open protocol of streamed events, so each half also works
+with someone else's other half.
 
 ```text
-Your screens and hooks
-        |
-        v
-AjoraProvider  --->  @ajora/server, or a compatible runtime
-        |                         |
-        |                         +--> agent "default"
-        |                         +--> agent "support"
-        |                         +--> models and threads
-        v
-AjoraChat / AjoraPopup / AjoraSidebar
-        |
-        +--> messages, suggestions, tools, history, and UI slots
+ Your app                                 Your server
+┌──────────────────────────┐             ┌──────────────────────────────┐
+│ Ajora                    │   AG-UI     │ @ajora/server                │
+│  ├ AjoraProvider         │ ──────────▶ │  ├ authenticate: who asks?   │
+│  │   connection, tools   │  question   │  ├ agents: "default", …      │
+│  └ AjoraChat             │ ◀────────── │  │    └ your model and tools │
+│      messages, composer  │   events    │  └ runner: keeps the chats   │
+└──────────────────────────┘             └──────────────────────────────┘
 ```
 
-A chat cannot send a turn until `runtimeUrl` points to a running server. Use
-[`@ajora/server`](../packages/server/README.md), or any CopilotKit-compatible
-runtime.
+| The app is responsible for               | The server is responsible for              |
+| ---------------------------------------- | ------------------------------------------ |
+| How the chat looks                       | Models, their keys, and what they are told |
+| Tools that use the phone or your screens | Tools that change data                     |
+| The user's token                         | Checking it, and whose chat it is          |
+| Drafts                                   | Messages, titles, and answers in progress  |
 
-## The provider
+## The parts of the app
 
-`AjoraProvider` is the root state boundary. It creates the Ajora core client,
-shares it through context, and updates the client when runtime props change.
-Place it above every Ajora component and hook.
+`Ajora` is a whole chat. It is made of parts that you can also place yourself:
 
-```tsx
-<AjoraProvider
-  runtimeUrl="https://api.example.com/api/ajora"
-  headers={{ Authorization: `Bearer ${token}` }}
->
-  <App />
-</AjoraProvider>
-```
+- `AjoraProvider` holds the connection, the tools and what the agent knows of your app. Every hook of
+  Ajora needs one above it.
+- `AjoraThemeProvider` has the colors and the type.
+- `AjoraChat` shows one conversation. `AjoraPopup` and `AjoraSidebar` show the same in a modal and in a
+  bottom sheet.
 
-The provider accepts three main connection configurations:
-
-- `runtimeUrl` for an application-hosted runtime.
-- `agents__unsafe_dev_only` for local development agents. This is not a
-  production multi-user runtime.
-- `properties` for values forwarded with runtime operations.
-
-At least one of `runtimeUrl` or a local agent is required in production.
-
-## Runtime transports
-
-Ajora supports two transports:
-
-| `useSingleEndpoint` | Behavior              | Typical use                         |
-| ------------------- | --------------------- | ----------------------------------- |
-| `false` or omitted  | REST endpoints        | `@ajora/server`, CopilotKit runtime |
-| `true`              | Single AG-UI endpoint | Single-endpoint runtime servers     |
-
-The value must match the server. A mismatch usually appears as a failed
-connection, missing agent metadata, or a 404 on the first agent operation.
-
-The [AG-UI protocol](https://docs.ag-ui.com/) defines the event stream used to
-carry runs. Ajora is inspired by CopilotKit and uses compatible runtime
-patterns; verify endpoint behavior against the runtime version you deploy.
+Use `Ajora` for one chat screen, and the parts for more than one, or for a popup or a sheet.
+[Getting started](getting-started.md#more-than-one-chat-screen) has the code. Never put `Ajora` inside an
+`AjoraProvider`: it brings its own.
 
 ## Agents
 
-An agent is an executable assistant exposed by the runtime. `agentId` selects
-which one the UI should use.
+An agent is an assistant on your server with an ID, a model, instructions and tools. `agentId` says which
+one the chat talks to:
 
 ```tsx
 <AjoraChat agentId="support" />
 ```
 
-If `agentId` is omitted, Ajora uses the shared default ID (`default`). The ID
-must exist in the runtime's agent list. Tool and renderer registrations can
-also be scoped to an agent, which prevents a mobile-specific action from
-appearing in another agent's session.
-
-Use `useAgent` outside `AjoraChat` when you need to inspect messages or run an
-agent from your own UI:
-
-```tsx
-function AgentStatus() {
-  const { agent } = useAgent({ agentId: "default" });
-
-  return <Text>{agent.isRunning ? "Running" : "Ready"}</Text>;
-}
-```
-
-Only call `useAgent`, `useHistory`, `useThreads`, and other Ajora hooks under
-an `AjoraProvider`.
+Without it, that is the agent called `default`. The ID must exist on the server, and upper and lower case
+matter. Tools and cards can be limited to one agent with an `agentId` of their own.
 
 ## Threads
 
-A thread identifies one persisted conversation. `AjoraChat` creates a UUID
-when no `threadId` is provided and connects that thread on mount.
-
-Pass a stable ID when your app owns navigation:
+A thread is one conversation, with an ID. It belongs to the user who started it. Without a `threadId`, the
+chat starts a new one; with it, it opens that one:
 
 ```tsx
-const [activeThreadId, setActiveThreadId] = useState<string | undefined>();
-
-<AjoraChat
-  agentId="default"
-  threadId={activeThreadId}
-  inputProps={{ value: draft, onChange: setDraft }}
-/>;
+<AjoraChat threadId="3f0c1a52-7c5e-4c0b-9a53-0f1b9d1f7a11" />
 ```
 
-Changing `threadId` switches the connected agent thread and loads its recent
-history. For custom message lists, pass the same `threadId` to chat view
-history props so scroll state and pagination stay associated with the right
-conversation.
+[Threads and history](threads.md) shows how to list, rename and delete them.
 
-`useHistory` exposes initial loading, older-page loading, retry, and pagination
-for custom UIs. `useThreads` is an optional convenience for servers that expose
-Ajora's thread-listing endpoints and requires a `resourceId`.
+## Runs
+
+A run is one answer: from the question to the end of the text, with all the tool calls between. A thread has
+one run at a time. A run belongs to the server and goes on when the app is gone, which is why an answer
+[survives a lost connection](offline-and-resume.md).
+
+A run ends in one of four ways: it is finished, it failed, the user stopped it, or the agent
+[asks the user something](approvals.md) and goes on with the answer in a new run.
+
+When the agent calls a tool of the app, the app sends the result back in a new run by itself, up to 25 times
+in a row. `maxFollowUpRuns` on the provider changes that.
+
+## Messages
+
+`agent.messages` has the whole conversation. Each message has a `role`:
+
+| Role        | What it is                                      |
+| ----------- | ----------------------------------------------- |
+| `user`      | Text, or an array of text and file parts        |
+| `assistant` | Text, and `toolCalls`                           |
+| `tool`      | The result of one of those calls                |
+| `reasoning` | What the agent thought, if your server sends it |
+| `activity`  | A card, such as the sources of an answer        |
+
+Newer versions can add roles. Skip those that you do not know.
 
 ## Models
 
-The runtime reports available models to Ajora. Pass a model ID to run a turn:
+If the server lists `models`, the app can choose one of them for each answer:
 
 ```tsx
-<AjoraChat modelId="your-model-id" />
-```
+import { Ajora } from "@ajora/react-native";
+import { useState } from "react";
 
-If no valid model is supplied, Ajora prefers an available free model and then
-falls back to the first registered model. Do not send the literal placeholder
-`"default"` as a real model ID.
+const models = [
+  { id: "fast", name: "Fast", provider: "openai" },
+  { id: "smart", name: "Thorough", provider: "anthropic" },
+];
 
-Use `inputProps.selectedModelId`, `inputProps.models`, and
-`inputProps.onModelSelect` to build a controlled model picker.
-
-## Composer state
-
-`AjoraChat` manages a per-thread draft when you do not supply a controlled
-composer:
-
-```tsx
-<AjoraChat />
-```
-
-To own the value, use the input props:
-
-```tsx
-<AjoraChat
-  inputProps={{
-    value: message,
-    onChange: setMessage,
-    placeholder: "Message support...",
-  }}
-/>
-```
-
-Your component then also has to keep the draft.
-
-### Keep drafts when the app is closed
-
-Give the provider a place to store them:
-
-```tsx
-import { AjoraProvider } from "@ajora/react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useSession } from "./session";
-
-export function Assistant({ children }: { children: React.ReactNode }) {
-  const { user } = useSession();
+export default function AssistantScreen() {
+  const [modelId, setModelId] = useState("fast");
   return (
-    <AjoraProvider
-      runtimeUrl={runtimeUrl}
-      storage={AsyncStorage}
-      storageKey={`ajora:${user.id}`}
-    >
-      {children}
-    </AjoraProvider>
+    <Ajora
+      url={process.env.EXPO_PUBLIC_AJORA_URL}
+      chat={{
+        modelId,
+        inputProps: {
+          models,
+          selectedModelId: modelId,
+          onModelSelect: (model) => setModelId(model.id),
+        },
+      }}
+    />
   );
 }
 ```
 
-Anything with `getItem`, `setItem` and `removeItem` fits, whether it answers at
-once or with a promise. `expo-sqlite/kv-store` does too.
+The server gets the ID as `model` in `forwardedProps` of the run. What to do with it, and whether this user may
+use that model, is for your server to decide, for example in
+[`beforeRun`](postgres.md#limits-billing-and-moderation).
 
-- Each thread has its own draft, with its text and attachments. New chats of an
-  agent share one, because a new chat has no lasting ID yet.
-- A message that was being sent when the app was closed is looked up on the
-  server when its thread is opened again. If the server does not have it, it goes
-  back to the composer. It is never sent again without the user.
-- An attachment whose upload was cut off is shown as failed, with a retry.
+Without a `modelId`, the app takes a model that your server lists with `tier: "free"`, else the first one.
 
-What the user typed is stored unencrypted, unless your storage encrypts it. Put
-the user's ID in `storageKey` if several people can sign in, and remove that key
-from the storage when they sign out.
+## Keep drafts when the app is closed
 
-The `onSubmitMessage` callback is supplied by `AjoraChat`; you normally should
-not replace it when using the bundled chat.
+This moved to [Offline, reconnecting and drafts](offline-and-resume.md#keep-drafts-when-the-app-is-closed).
 
-## Connection states
+## Other servers
 
-The chat can render before the runtime's agent list is available. Ajora uses a
-provisional runtime agent during connection, then replaces it with the real
-agent after synchronization. If the agent never appears, Ajora reports the
-configured runtime URL and the known agent IDs.
-
-This distinction matters for custom loading UI:
-
-- **Connecting:** the runtime is being synchronized.
-- **Loading history:** the active thread's messages are being fetched.
-- **Running:** the current agent run is producing a response.
-
-Use `AjoraChat.isLoading` only for app-owned initialization. The bundled view
-already presents connection and history states.
-
-## State ownership
-
-Keep these values outside the chat component when they drive navigation:
-
-- selected agent ID
-- selected model ID
-- active thread ID
-- conversation list and pagination
-- authentication token
-
-Keep tool schemas and renderers stable. Register dynamic changes through
-`useFrontendTool` rather than rebuilding the provider's renderer arrays on
-every render.
+`runtimeUrl`, or `url` of `Ajora`, can also point to a CopilotKit runtime or another server with the same routes.
+If it has one address for everything instead of a route for each task, set `useSingleEndpoint` on the provider.
+Reconnecting, the list of threads, questions of the agent and voice need what `@ajora/server` has, so try those
+against your server before you rely on them.
 
 ## Next
 
-- Build the [chat screen or shell](chat-ui.md).
-- Add [agent context and tools](hooks-and-tools.md).
-- Review [provider and chat props](api-reference.md).
+- [Set up the chat](chat-ui.md).
+- [Let the agent use your app](hooks-and-tools.md).

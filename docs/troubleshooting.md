@@ -1,13 +1,35 @@
 # Troubleshooting
 
-Run this first, in the folder of your app. It finds most of what is on this page:
+## Start with the doctor
+
+In the folder of your app:
 
 ```bash
 npx ajora doctor
 ```
 
-Start by identifying which layer failed: package installation, native launch,
-runtime connection, agent metadata, thread history, or a run.
+It checks what goes wrong most often, and says how to fix it:
+
+| Check        | What it looks for                                                                  |
+| ------------ | ---------------------------------------------------------------------------------- |
+| `packages`   | Missing packages, and versions that do not fit Ajora or your Expo SDK              |
+| `duplicates` | React or a native package that is installed twice                                  |
+| `babel`      | The Reanimated plugin: missing, or added a second time                             |
+| `config`     | The icon font and dark mode in `app.json`                                          |
+| `setup`      | A screen that shows the chat, with what it needs around it                         |
+| `secrets`    | Keys in `EXPO_PUBLIC_` variables, which anyone can read in the app                 |
+| `server`     | A server that does not answer, refuses the token, or has no agent called `default` |
+| `answer`     | With `--chat`: a real answer, and whether it arrives word by word                  |
+
+It takes the server's address from `EXPO_PUBLIC_AJORA_URL`, or from `--url`. If the server wants a sign-in, put a user's
+token in `AJORA_TOKEN`:
+
+```bash
+AJORA_TOKEN="…" npx ajora doctor --chat
+```
+
+The command fails when a check fails, so it can run in CI. `--json` prints
+`{ ok, version, checks: [{ id, status, message, fix }] }`, where `status` is `ok`, `warning` or `failed`.
 
 ## The app will not bundle
 
@@ -70,173 +92,94 @@ Metro restart alone does not apply config-plugin changes.
 A star shape in place of a suggestion's icon means that its `iconFamily` is not
 in `iconFamilies` on `AjoraProvider`.
 
-## The UI renders in an unexpected place
+## The chat is not where it should be
 
-The chat requires a bounded height:
+- **Nothing to see:** the chat fills its parent, which needs a height. Give it `flex: 1`, up to the root.
+- **A gap at the top or bottom:** `Ajora` leaves out the system bars by itself. Take the `SafeAreaView` away, or name only
+  the edges it reaches with `chat={{ safeAreaEdges: ["bottom"] }}`.
+- **`AjoraPopup` or `AjoraSidebar` is cut off:** put it next to the content that it covers, in a parent that fills the
+  screen.
 
-```tsx
-<SafeAreaView style={{ flex: 1 }}>
-  <AjoraChat style={{ flex: 1 }} />
-</SafeAreaView>
-```
+## "Ajora needs the `url` of your server"
 
-Put `AjoraProvider` above any component that uses Ajora. Wrap the root in
-`GestureHandlerRootView` and `SafeAreaProvider`.
+`url` was empty. If it comes from `process.env.EXPO_PUBLIC_AJORA_URL`, the variable has to be in `.env.local`, with this
+prefix, and written out in the code: Expo replaces the text `process.env.EXPO_PUBLIC_AJORA_URL` when it builds the app.
+Restart `npx expo start` after a change.
 
-For `AjoraPopup` and `AjoraSidebar`, mount the shell as a sibling overlay over
-full-screen host content. Avoid placing it in a clipped card or a view whose
-layout is zero-sized.
+## "Can't reach the server"
 
-## The chat says the runtime URL is missing
+`localhost` is the phone, not your computer:
 
-`runtimeUrl` was not supplied and no local development agent was registered.
-Read the environment value before rendering:
+| Where the app runs | Address of your computer                 |
+| ------------------ | ---------------------------------------- |
+| iOS Simulator      | `localhost`                              |
+| Android emulator   | `10.0.2.2`                               |
+| Phone              | Its address in your network, or a tunnel |
 
-```tsx
-const runtimeUrl = process.env.EXPO_PUBLIC_AJORA_URL;
+- `npx ajora doctor` tries the address from your computer. If that works and the phone does not reach it, look at the
+  network: the same Wi-Fi, no firewall.
+- In a release build, Android and iOS refuse plain `http://`. Use HTTPS.
 
-if (!runtimeUrl) {
-  throw new Error("EXPO_PUBLIC_AJORA_URL is required");
-}
-```
+## The agent is missing, or every request returns 404
 
-Restart Expo after changing `.env`. Environment variables are inlined by the
-bundler and are not re-read by a running packager.
-
-## The device cannot reach the runtime
-
-`localhost` refers to the device, not the computer running the server.
-
-- iOS Simulator: `http://localhost:3000` may work.
-- Android emulator: use `http://10.0.2.2:3000`.
-- Physical device: use your computer's LAN IP or a tunnel.
-- Production: use HTTPS.
-
-Test the runtime URL externally before debugging the mobile app. On Android,
-plain HTTP may be blocked by network security policy; prefer HTTPS or an
-explicit development-only exception.
-
-## The runtime connects but the agent is missing
-
-The error should include the runtime URL and known agent IDs. Confirm that the
-runtime's metadata exposes the exact `agentId` used by `AjoraChat`.
-
-```tsx
-<AjoraChat agentId="support" />
-```
-
-The value is case-sensitive. `"default"` is only a fallback, not an agent that
-every runtime is guaranteed to provide.
-
-## Every request returns 404
-
-Verify transport mode:
-
-- A standard REST runtime normally uses `useSingleEndpoint={false}`.
-- A single-endpoint AG-UI runtime should use `useSingleEndpoint`.
-
-Do not place the REST path on the end of a single-endpoint URL unless your
-runtime documentation says it is required.
+- The address needs the base path, such as `/api/ajora`.
+- `agentId` must be one that the server has. Upper and lower case matter. `npx ajora doctor` lists them.
+- Another server than `@ajora/server` may have one address for everything. Set `useSingleEndpoint` on the provider then.
 
 ## Requests fail with 401 or 403
 
-Pass an authentication header through `AjoraProvider`:
+- **401:** `authenticate` returned nobody. Is `getToken` called, and does it return an access token and not a refresh token?
+  `jwtAuth` accepts `HS256` unless you set `algorithms`.
+- **403:** the chat belongs to another user. If several people sign in on one phone, give `Ajora` `key={user.id}`, so that the
+  next one starts with an empty chat.
 
-```tsx
-<AjoraProvider
-  runtimeUrl={runtimeUrl}
-  headers={{ Authorization: `Bearer ${accessToken}` }}
->
-  {children}
-</AjoraProvider>
-```
+## The answer arrives all at once
 
-Confirm the token is valid from the device, has the correct audience, and can
-access the selected agent. A token in `EXPO_PUBLIC_*` is public to the app
-bundle; never use a long-lived server secret there.
+A proxy between the server and the app holds it back. `npx ajora doctor --chat` says so.
+[Behind a proxy](server.md#behind-a-proxy) has the settings.
 
-## Messages appear but sends fail
+## An answer fails
 
-Check these in order:
+The chat shows a general text. The cause is in the log of a development build, and in
+[`onError`](error-handling.md#report-errors): look at `error.kind`, `error.code` and `error.message`. If they say that the
+server failed, the reason is in the server's log and is not sent to the app.
 
-1. The selected model ID exists in runtime metadata.
-2. The agent allows the selected model.
-3. The runtime accepts the current transport.
-4. Authentication is still valid.
-5. The runtime implements the run and streaming events expected by AG-UI.
+## Earlier messages are gone
 
-The chat shows users a general text. Log the `AjoraError` from `onError` on the
-provider to see the cause; [Error handling](error-handling.md) explains its fields.
-
-## History never loads
-
-History requires runtime support for loading a thread. Confirm that:
-
-- The `threadId` is not `null` or malformed.
-- The runtime persists messages for that agent and thread.
-- The authenticated user owns the thread.
-- The server supports the history route expected by your installed version.
-
-`useHistory({ threadId: null })` is intentionally idle.
+- Without a `runner`, the server keeps chats in memory, and a restart deletes them. Add [Postgres](postgres.md).
+- The chat needs the same `threadId` as before. Without one, a new chat starts.
+- With `useChat`, add [`useHistory`](threads.md#load-history-yourself).
 
 ## Suggestions do not appear
 
-- Dynamic suggestions need a runtime that can generate them.
-- Static suggestions appear only when the empty state is shown.
-- `available: "disabled"` removes the configuration.
-- Confirm suggestions are scoped to the active `consumerAgentId`.
-- A running agent can defer suggestion reload until the run ends.
+- Those that the agent makes are a model run. If it fails, `onError` reports it.
+- `available` says [when they are shown](chat-ui.md#suggestions).
+- `consumerAgentId` has to be the agent of the chat.
 
-To diagnose custom UI, render `useSuggestions()` output separately and verify
-its `isLoading` state.
+## A tool is not called, or does nothing
 
-## A tool is called but does not execute
+- The component with `useFrontendTool` has to be on the screen, inside `Ajora` or the provider.
+- `agentId` of the tool, if it has one, has to be the agent of the chat.
+- If the arguments do not fit `parameters`, the handler is not called, and the agent gets the error. Look at the result of the
+  call in the list of steps.
+- Zod 4 schemas need Zod 4.2 or newer.
 
-Names must match between the agent's declared tool and `useFrontendTool`.
-Validate that:
+## A question of the agent does not go away
 
-- The tool component is mounted under `AjoraProvider`.
-- `agentId` does not exclude the active agent.
-- The parameter schema matches the runtime's argument schema.
-- The runtime actually supports frontend tool execution.
+`useHumanInTheLoop` waits until its component calls `respond`. It has `respond` only while `status` is `executing`.
 
-Watch the Metro logs for duplicate-tool or handler errors.
+With Mastra, a tool with `requireApproval` needs an agent that is registered with a `Mastra` instance with storage. Without it
+the answer fails.
 
-## Human-in-the-loop UI stays pending
+## There is no button for attachments
 
-The interactive tool waits until its renderer calls `respond`, the user stops
-the run, or the component that called `useHumanInTheLoop` unmounts. Ensure the
-tool is in `executing` status before showing approval controls, and call
-`respond` with the value the runtime expects.
+It appears once the provider has [`uploadAttachment`](attachments.md). If a photo is refused only after sending, the server has
+no `images` policy, or the file is over the [limits](attachments.md#limits).
 
-## Attachments are unavailable
+## The keyboard covers the composer, or there is a gap
 
-Without `uploadAttachment`, Ajora intentionally hides the add-file control.
-Enable it at the provider:
-
-```tsx
-<AjoraProvider
-  runtimeUrl={runtimeUrl}
-  uploadAttachment={async (file, { signal, onProgress }) => {
-    // Upload and return { url: "https://...", key?: "..." }
-  }}
->
-  {children}
-</AjoraProvider>
-```
-
-Your uploader must observe `signal`, report `0`–`100` progress, and return a
-remote URL. A local `file://` URL will not be usable by the runtime.
-
-## Keyboard or composer layout
-
-- Keep the chat inside a flex container.
-- Install `react-native-keyboard-controller` at the Expo-compatible version.
-- Rebuild after changing native packages.
-- Test on both Android and iOS; keyboard event timing differs.
-- Avoid fixed heights that do not leave room for the keyboard.
-- The chat moves above the keyboard by itself. Do not wrap it in a
-  `KeyboardAvoidingView`, which would move it twice.
+The chat moves above the keyboard by itself. Do not wrap it in a `KeyboardAvoidingView`, which would move it twice, and do not
+give it a fixed height. After installing `react-native-keyboard-controller`, build the app again.
 
 ## Still blocked?
 

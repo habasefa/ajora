@@ -3,8 +3,15 @@
 A working chat in an Expo app takes three commands. It needs no server, model or
 key: answers come from a script on the phone until you connect your own agent.
 
-You need Node.js 20 or newer and Expo SDK 54 or newer (React Native 0.81+). Every
-change is tested on SDK 54, and releases on the latest one too.
+You need Node.js 20 or newer (22 for the server), Expo SDK 54 or newer (React Native 0.81+), and Xcode or Android
+Studio, because Ajora has native code and does not run in Expo Go.
+
+No app yet?
+
+```bash
+npx create-expo-app@latest my-app
+cd my-app
+```
 
 ## 1. Add Ajora
 
@@ -16,13 +23,12 @@ npx ajora init
 npx expo run:android # or run:ios
 ```
 
-`init` installs the packages that Ajora is built on, adds the icon font and dark
-mode to `app.json`, and creates a screen: the route `/assistant` with Expo Router,
-else `AssistantScreen.tsx`. It changes nothing that is there already, and you can
-run it again.
+`init` installs the packages that Ajora is built on, in the versions that fit your Expo SDK. It adds the icon font
+and dark mode to `app.json`, and creates a screen: the route `/assistant` with Expo Router, else
+`AssistantScreen.tsx`. It changes nothing that is there already, and you can run it again.
 
-Ajora has native code, so it does not run in Expo Go. `run:android` and `run:ios`
-make a development build.
+`run:android` and `run:ios` make a development build. After that, `npx expo start` is enough until you add another
+package with native code.
 
 The screen is short:
 
@@ -33,6 +39,10 @@ export default function AssistantScreen() {
   return <Ajora demo />;
 }
 ```
+
+Open it with a link, such as `<Link href="/assistant">Ask</Link>`, or show `<AssistantScreen />` in your `App.tsx`.
+
+<img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/demo-light.webp" alt="The demo right after the setup. It says: How can I help you today?" width="260" />
 
 `Ajora` fills the space it gets and brings everything around the chat: gestures,
 safe area, keyboard, theme and connection.
@@ -69,13 +79,16 @@ export default function AssistantScreen() {
 }
 ```
 
-To run your own agent there, see [`@ajora/server`](../packages/server/README.md).
-Any other server for AG-UI or CopilotKit works too.
+Restart `npx expo start` after a change of the address, because it is built into the app.
+
+The agent is in `ajora-server/agent.js`. [Server](server.md#agents) shows how to put your own there, with Mastra, over
+HTTP or in plain code.
 
 ## 3. Sign users in
 
 The server has to know who is asking, because a chat belongs to the user who
-started it. Give Ajora the token of the user who is signed in to your app:
+started it. On the server, [`authenticate`](server.md#sign-in) reads a token. In the app, `getToken` gives it the
+one of the user who is signed in:
 
 ```tsx
 import { Ajora } from "@ajora/react-native";
@@ -110,7 +123,7 @@ npx ajora doctor
 It looks for missing or doubled packages, wrong versions, forgotten configuration
 and a server that does not answer, and says how to fix each. With `--chat` it also
 sends a message and checks that the answer arrives word by word. `--json` is for
-scripts and coding agents.
+scripts and [coding agents](coding-agents.md).
 
 ## Options worth knowing
 
@@ -136,8 +149,8 @@ export default function AssistantScreen() {
 ```
 
 `provider` takes everything that `AjoraProvider` accepts, and `chat` everything
-that `AjoraChat` accepts. With `storage`, [drafts](core-concepts.md) survive
-closing the app.
+that `AjoraChat` accepts. With `storage`,
+[drafts](offline-and-resume.md#keep-drafts-when-the-app-is-closed) survive closing the app.
 
 | Package                                     | Adds                                         |
 | ------------------------------------------- | -------------------------------------------- |
@@ -182,7 +195,7 @@ and renewing it is up to you:
 
 ```tsx
 <AjoraProvider
-  runtimeUrl={url}
+  runtimeUrl={runtimeUrl}
   headers={{ Authorization: `Bearer ${accessToken}` }}
 >
   {children}
@@ -215,7 +228,8 @@ Then:
 
 ## Next steps
 
-- [Change how the chat looks](chat-ui.md), or [draw it yourself](own-ui.md).
-- [Let the agent use your app](hooks-and-tools.md), with the user's approval.
+- [Run your own agent](server.md), and [keep the chats](postgres.md).
+- [Change how the chat looks](theming-and-customization.md), or [draw it yourself](own-ui.md).
+- [Let the agent use your app](hooks-and-tools.md), with [the user's approval](approvals.md).
 - [What agents, threads and models are](core-concepts.md).
 - Something does not work? [Troubleshooting](troubleshooting.md).

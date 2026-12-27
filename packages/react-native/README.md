@@ -1,54 +1,39 @@
 <div align="center">
 
-# Ajora
+# @ajora/react-native
 
-**Build polished AI agent chat experiences for React Native and Expo.**
+**AI agent chat for React Native and Expo.**
 
-[![npm version](https://img.shields.io/npm/v/@ajora/react-native.svg)](https://www.npmjs.com/package/@ajora/react-native)
-[![npm downloads](https://img.shields.io/npm/dm/@ajora/react-native.svg)](https://www.npmjs.com/package/@ajora/react-native)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178C6.svg)](https://www.typescriptlang.org/)
+[![npm](https://img.shields.io/npm/v/@ajora/react-native.svg)](https://www.npmjs.com/package/@ajora/react-native)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/habasefa/ajora/blob/master/LICENSE)
 
-[Documentation](https://github.com/habasefa/ajora/tree/master/docs) ·
-[Quick start](https://github.com/habasefa/ajora/blob/master/docs/getting-started.md) ·
+[Get started](https://github.com/habasefa/ajora/blob/master/docs/getting-started.md) ·
+[Documentation](https://github.com/habasefa/ajora/blob/master/docs/README.md) ·
 [API reference](https://github.com/habasefa/ajora/blob/master/docs/api-reference.md) ·
-[Examples](https://github.com/habasefa/ajora/tree/master/example-app)
-
-<img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/chat.png" alt="Ajora chat on Android: a question and a formatted answer" width="360" />
+[Example app](https://github.com/habasefa/ajora/tree/master/example-app)
 
 </div>
 
-Ajora gives mobile teams a customizable chat interface, streaming agent state,
-frontend tools, human-in-the-loop interactions, and mobile-focused behavior
-without rebuilding conversation UI from scratch.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/streaming.webp" alt="An answer being written: first the text, then a list and a table" width="250" />
+  <img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/approval-dark.webp" alt="The agent asks before it deletes a file, with the buttons Approve and Decline" width="250" />
+  <img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/tools-light.webp" alt="An answer with the steps of the agent above it and its sources below" width="250" />
+</p>
 
-## Why Ajora
+A native chat between your users and your agent. It streams answers, shows what the agent does, asks before something happens, and
+goes on after a lost connection. Use it as it is, give it your brand, or take only the conversation and draw the rest.
 
-- **Starts in minutes:** one component, a demo without a server, and a command
-  that sets up the app and one that finds what is wrong with it.
-- **Feels native:** text that streams evenly, questions that go to the top, the
-  keyboard, drafts, history, attachments and voice.
-- **Shows what the agent does:** steps, thoughts, sources, cards, and questions
-  that the user can answer.
-- **Survives phones:** an answer goes on after a lost connection or a closed app.
-- **Yours at every level:** a theme, slots for each part, or only the conversation
-  with `useChat` and a design of your own.
-- **A server to go with it:** [`@ajora/server`](https://www.npmjs.com/package/@ajora/server)
-  runs your agents and keeps the chats. Other servers for AG-UI or CopilotKit work
-  too.
+## Quick start
 
-## Install
+In an Expo app (`npx create-expo-app@latest` makes one):
 
 ```bash
 npx expo install @ajora/react-native
 npx ajora init
-npx expo run:android # or run:ios
+npx expo run:ios # or run:android
 ```
 
-`init` installs the packages that Ajora is built on, configures the app and creates
-a chat screen. Later, `npx ajora doctor` finds what is missing or wrong.
-
-## Quick start
+`init` installs what Ajora is built on, sets up the app and creates this screen:
 
 ```tsx
 import { Ajora } from "@ajora/react-native";
@@ -58,8 +43,9 @@ export default function AssistantScreen() {
 }
 ```
 
-The demo answers from a script on the phone. With your server, and the token of the
-user who is signed in:
+That is a chat that streams its answers, from a script on the phone. No server, model or key is needed yet.
+
+With your server, and the token of the user who is signed in:
 
 ```tsx
 import { Ajora } from "@ajora/react-native";
@@ -79,73 +65,91 @@ export default function AssistantScreen() {
 }
 ```
 
-No server yet? `npx ajora init --server` creates one.
+No server yet? `npx ajora init --server` creates one with [`@ajora/server`](https://www.npmjs.com/package/@ajora/server). Something does
+not work? `npx ajora doctor` says what is wrong and how to fix it.
 
-This package used to be called `react-native-ajora`:
-[how to move](https://github.com/habasefa/ajora/blob/master/docs/upgrading.md#from-react-native-ajora).
+## What you get
 
-## With coding agents
+|                                 |                                                                                                                                                                                                                                                                                                |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Streaming that reads well**   | Text appears at an even pace. Markdown with tables, code and LaTeX is drawn natively. A new question moves to the top, with its answer below it.                                                                                                                                               |
+| **You see what the agent does** | Steps, thoughts and sources, to be opened. A tool can have a [card of your own](https://github.com/habasefa/ajora/blob/master/docs/hooks-and-tools.md#a-card-for-a-tool).                                                                                                                      |
+| **The agent asks first**        | [Approvals](https://github.com/habasefa/ajora/blob/master/docs/approvals.md), choices and questions, enforced by the server and still open after a restart.                                                                                                                                    |
+| **Made for phones**             | An answer [goes on](https://github.com/habasefa/ajora/blob/master/docs/offline-and-resume.md) after a lost connection or a closed app, and the agent is never asked twice. Drafts are kept.                                                                                                    |
+| **The whole composer**          | [Photos and files](https://github.com/habasefa/ajora/blob/master/docs/attachments.md), [voice](https://github.com/habasefa/ajora/blob/master/docs/voice.md), editing a question, and sending the next one during an answer.                                                                    |
+| **Yours at every level**        | A [theme](https://github.com/habasefa/ajora/blob/master/docs/theming-and-customization.md), [slots](https://github.com/habasefa/ajora/blob/master/docs/chat-ui.md#slots) for each part, or [`useChat`](https://github.com/habasefa/ajora/blob/master/docs/own-ui.md) and a design of your own. |
+| **A server to go with it**      | [`@ajora/server`](https://github.com/habasefa/ajora/blob/master/docs/server.md) signs users in, runs your agents and keeps each chat private. [Postgres](https://github.com/habasefa/ajora/blob/master/docs/postgres.md) shares them between servers.                                          |
 
-`npx ajora skill` puts instructions for coding agents, such as Claude Code, into
-your project: one way for each task, the guides of the version you have, and what
-never to do. Run it again after an update.
+## Let the agent use your app
 
-## Core concepts
+```tsx
+import { Ajora, useApproval, useFrontendTool } from "@ajora/react-native";
+import { Linking } from "react-native";
+import { z } from "zod";
 
-| Piece            | Responsibility                                                                  |
-| ---------------- | ------------------------------------------------------------------------------- |
-| `Ajora`          | A complete chat: the two below, with everything around them.                    |
-| `AjoraProvider`  | Connects the app to your runtime and owns shared agent/tool state.              |
-| `AjoraChat`      | Loads the agent, connects a thread, renders messages, and sends turns.          |
-| Hooks            | Attach context, tools, suggestions, rendering, threading, and history behavior. |
-| Slots and themes | Replace or style the default UI without forking the package.                    |
+function Tools() {
+  useFrontendTool({
+    name: "open_order",
+    description: "Open an order on the account screen",
+    parameters: z.object({ orderId: z.string() }),
+    handler: async ({ orderId }) => {
+      await Linking.openURL(`myapp://orders/${orderId}`);
+      return { opened: true };
+    },
+  });
+  useApproval({
+    name: "ask_to_clear_cart",
+    description: "Ask the user before emptying the cart",
+    title: "Empty your cart?",
+    isDestructive: true,
+  });
+  return null;
+}
 
-Read [Core concepts](https://github.com/habasefa/ajora/blob/master/docs/core-concepts.md)
-for the runtime lifecycle and the relationship between agents, threads, and
-models.
+export default function AssistantScreen() {
+  return (
+    <Ajora url="https://example.com/api/ajora">
+      <Tools />
+    </Ajora>
+  );
+}
+```
 
-## Documentation
+## Guides
 
-| Guide                                                                                      | What it covers                                                  |
-| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| [Getting started](https://github.com/habasefa/ajora/blob/master/docs/getting-started.md)   | Complete Expo and bare React Native setup                       |
-| [Core concepts](https://github.com/habasefa/ajora/blob/master/docs/core-concepts.md)       | Providers, runtime transports, agents, threads, and models      |
-| [Chat UI](https://github.com/habasefa/ajora/blob/master/docs/chat-ui.md)                   | Chat variants, slots, callbacks, history, and suggestions       |
-| [Draw it yourself](https://github.com/habasefa/ajora/blob/master/docs/own-ui.md)           | The conversation without an interface                           |
-| [Voice input](https://github.com/habasefa/ajora/blob/master/docs/voice.md)                 | A microphone in the composer                                    |
-| [Hooks and tools](https://github.com/habasefa/ajora/blob/master/docs/hooks-and-tools.md)   | Agent context, frontend tools, rendering, and human-in-the-loop |
-| [Theming](https://github.com/habasefa/ajora/blob/master/docs/theming-and-customization.md) | Presets, custom themes, style overrides, and attachments        |
-| [API reference](https://github.com/habasefa/ajora/blob/master/docs/api-reference.md)       | Public components, props, hooks, and return values              |
-| [Troubleshooting](https://github.com/habasefa/ajora/blob/master/docs/troubleshooting.md)   | Setup, networking, Metro, native build, and runtime issues      |
-| [Upgrading](https://github.com/habasefa/ajora/blob/master/docs/upgrading.md)               | What to change between versions                                 |
+|                 |                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Set up**      | [Getting started](https://github.com/habasefa/ajora/blob/master/docs/getting-started.md) · [Core concepts](https://github.com/habasefa/ajora/blob/master/docs/core-concepts.md) · [Server](https://github.com/habasefa/ajora/blob/master/docs/server.md) · [Postgres](https://github.com/habasefa/ajora/blob/master/docs/postgres.md)                                             |
+| **Design**      | [Chat UI](https://github.com/habasefa/ajora/blob/master/docs/chat-ui.md) · [Theming](https://github.com/habasefa/ajora/blob/master/docs/theming-and-customization.md) · [Draw it yourself](https://github.com/habasefa/ajora/blob/master/docs/own-ui.md) · [Localization and accessibility](https://github.com/habasefa/ajora/blob/master/docs/localization-and-accessibility.md) |
+| **Agents**      | [Tools and generative UI](https://github.com/habasefa/ajora/blob/master/docs/hooks-and-tools.md) · [Approvals](https://github.com/habasefa/ajora/blob/master/docs/approvals.md) · [Attachments](https://github.com/habasefa/ajora/blob/master/docs/attachments.md) · [Voice](https://github.com/habasefa/ajora/blob/master/docs/voice.md)                                         |
+| **Reliability** | [Threads and history](https://github.com/habasefa/ajora/blob/master/docs/threads.md) · [Offline and drafts](https://github.com/habasefa/ajora/blob/master/docs/offline-and-resume.md) · [Errors](https://github.com/habasefa/ajora/blob/master/docs/error-handling.md) · [Performance](https://github.com/habasefa/ajora/blob/master/docs/performance.md)                         |
+| **Reference**   | [API](https://github.com/habasefa/ajora/blob/master/docs/api-reference.md) · [Troubleshooting](https://github.com/habasefa/ajora/blob/master/docs/troubleshooting.md) · [Upgrading](https://github.com/habasefa/ajora/blob/master/docs/upgrading.md) · [Changelog](https://github.com/habasefa/ajora/blob/master/packages/react-native/CHANGELOG.md)                              |
 
-Release history is recorded in [CHANGELOG.md](https://github.com/habasefa/ajora/blob/master/packages/react-native/CHANGELOG.md).
+**With a coding agent:** `npx ajora skill` teaches Claude Code, Codex and others to work with the version that you have installed.
+[How to use it](https://github.com/habasefa/ajora/blob/master/docs/coding-agents.md).
 
-## Examples
-
-The [`example-app`](https://github.com/habasefa/ajora/tree/master/example-app)
-shows the same chat in three looks: the default, a brand of its own, and a terminal
-drawn from scratch.
+**From `react-native-ajora`:** this is the same library under a new name. [How to move](https://github.com/habasefa/ajora/blob/master/docs/upgrading.md#from-react-native-ajora).
 
 ## Compatibility
 
-| Requirement  | Supported baseline              |
-| ------------ | ------------------------------- |
-| Node.js      | 20 or newer                     |
-| React Native | 0.81 or newer                   |
-| React        | 19                              |
-| Expo         | SDK 54 or newer; not in Expo Go |
+|              | Supported                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Expo         | SDK 54 or newer, as a [development build](https://docs.expo.dev/develop/development-builds/introduction/). Not in Expo Go |
+| React Native | 0.81 or newer, with the New Architecture. Also without Expo's tools                                                       |
+| Platforms    | iOS and Android. The web is not tested                                                                                    |
+| Node.js      | 20 or newer for the app, 22 or newer for the server                                                                       |
+| Agents       | Any [AG-UI](https://docs.ag-ui.com/) agent, Mastra 1.4 or newer, or your own code                                         |
 
-## Contributing
+Things to know before you choose it:
 
-Issues, examples, and pull requests are welcome. Read
-[CONTRIBUTING.md](https://github.com/habasefa/ajora/blob/master/CONTRIBUTING.md)
-before opening a PR and use the repository templates to include a focused
-reproduction or a complete change description.
-
-For security-sensitive reports, follow [SECURITY.md](https://github.com/habasefa/ajora/blob/master/SECURITY.md).
+- Screen reader support is built in and covered by tests, but it has not been tried by hand with VoiceOver or TalkBack on a
+  real device. There is one [known gap on iPhone](https://github.com/habasefa/ajora/blob/master/docs/localization-and-accessibility.md#known-limits).
+- Speed has not been measured on low-cost phones yet. There is a
+  [test](https://github.com/habasefa/ajora/blob/master/docs/performance.md#measure) that you can run on yours.
+- Regenerating an answer replaces it. Users cannot switch between versions of an answer.
+- With `@ajora/server`, users can attach photos. PDFs and other files are
+  [not passed on to the model](https://github.com/habasefa/ajora/blob/master/docs/attachments.md#limits).
 
 ## License
 
-[MIT](https://github.com/habasefa/ajora/blob/master/LICENSE) ©
-[Habtamu Asefa](https://github.com/habasefa)
+[MIT](https://github.com/habasefa/ajora/blob/master/LICENSE) © [Habtamu Asefa](https://github.com/habasefa)

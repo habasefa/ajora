@@ -2,6 +2,8 @@
 
 Three levels, from least to most work. Start with the first that is enough.
 
+<img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/own.webp" alt="A chat that looks like a terminal, with green text on black" width="260" />
+
 ## 1. Keep the chat, replace a part
 
 Every part of `AjoraChat` is a slot that takes your component. See
@@ -66,7 +68,7 @@ function Chat() {
 | `isRunning`, `stop()` | Whether an answer is due, and how to end it                     |
 | `error`, `retry()`    | An [`AjoraError`](error-handling.md), and doing it again        |
 | `regenerate(id?)`     | Another answer in place of this one, or of the last one         |
-| `interrupts`          | What the agent [asks](hooks-and-tools.md) before it goes on     |
+| `interrupts`          | What the agent [asks](approvals.md) before it goes on           |
 | `answer(id, payload)` | `{ approved: true }` for an approval, else what the schema asks |
 | `cancel(id)`          | The user does not want to answer                                |
 | `threadId`            | The conversation: the one you passed, or a new one              |
@@ -78,8 +80,8 @@ skip the rest.
 
 What the ready-made chat does and `useChat` leaves to you:
 
-- earlier messages of a thread: add `useHistory` with the same `agentId` and
-  `threadId`;
+- earlier messages of a thread: add [`useHistory`](threads.md#load-history-yourself)
+  with the same `agentId` and `threadId`;
 - drafts, queued messages and editing;
 - formatting, scrolling, the keyboard and accessibility labels.
 

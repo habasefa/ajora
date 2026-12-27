@@ -3,23 +3,29 @@
 Every failure reaches your app as an `AjoraError`, once. The chat shows users a
 short text in plain language and offers "Try again" where that can help.
 
+<img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/error-light.webp" alt="An answer that broke off in the middle. Below it: Something went wrong. Try again, with a button" width="260" />
+
 ## Report errors
 
 `onError` on the provider receives every failure, including ones that the chat
 shows no message for, such as failed suggestions:
 
 ```tsx
-<AjoraProvider
-  runtimeUrl={runtimeUrl}
-  onError={({ error, code, context }) => {
+import { Ajora, type AjoraErrorEvent } from "@ajora/react-native";
+import * as Sentry from "@sentry/react-native";
+
+const provider = {
+  onError: ({ error, code, context }: AjoraErrorEvent) => {
     Sentry.captureException(error, {
       tags: { code, kind: error.kind },
       extra: context,
     });
-  }}
->
-  {children}
-</AjoraProvider>
+  },
+};
+
+export default function AssistantScreen() {
+  return <Ajora url={process.env.EXPO_PUBLIC_AJORA_URL} provider={provider} />;
+}
 ```
 
 `code` is an `AjoraCoreErrorCode` and names the operation that failed.
@@ -97,14 +103,25 @@ request left in the chat: `not-sent`, `no-answer`, `partial-answer`, or
 `AjoraChatErrorMessage` in the slot and pass it your own props, such as `icon`:
 
 ```tsx
-<AjoraChat
-  errorMessage={(props) => (
+import {
+  AjoraChatErrorMessage,
+  type AjoraChatErrorMessageProps,
+} from "@ajora/react-native";
+import { Image } from "react-native";
+
+export function BrandedError(props: AjoraChatErrorMessageProps) {
+  const logo = { uri: "https://example.com/logo.png" };
+  return (
     <AjoraChatErrorMessage
       {...props}
-      icon={props.variant === "page" ? <Logo size={48} /> : undefined}
+      icon={
+        props.variant === "page" ? (
+          <Image source={logo} style={{ width: 48, height: 48 }} />
+        ) : undefined
+      }
     />
-  )}
-/>
+  );
+}
 ```
 
 ## What the chat does
@@ -113,14 +130,9 @@ request left in the chat: `not-sent`, `no-answer`, `partial-answer`, or
   composer, and sending again is the retry.
 - **The run started and failed.** The message stays, and "Try again" replaces the
   unfinished answer. Completed tool calls stay.
-- **The connection broke during an answer.** The library joins the answer again
-  and goes on where it stopped, with pauses of up to 5 seconds between attempts
-  and at once when the app comes back to the screen. If the answer was finished
-  meanwhile, it comes from the history. The agent is never asked twice. The chat
-  shows "Reconnecting…", and `useIsReconnecting()` tells your own interface.
-  After about a minute and a half without success, the error `interrupted` shows.
-  "Try again" then fetches the answer that the server may have finished, and asks
-  again only if there is none.
+- **The connection broke during an answer.** The answer
+  [goes on by itself](offline-and-resume.md#going-on-with-an-answer). Only after
+  about a minute and a half without success, the error `interrupted` shows.
 - **The server asked to wait.** The button counts down until `retryAfterMs` has
   passed.
 - **Trying again cannot help**, as for a file that is too large. There is no
@@ -141,3 +153,14 @@ Requests that change something are never repeated without the user.
 - Put text for users in `userMessage`: in the JSON body of an error response, or in
   `rawEvent` of a `RUN_ERROR` event. Everything else is treated as internal and is
   not displayed.
+
+```json
+{
+  "code": "rate_limit_exceeded",
+  "message": "User 42 used 20 of 20 answers",
+  "userMessage": "That was your last answer for today. More tomorrow."
+}
+```
+
+Known codes of model providers, such as `rate_limit_error` or `overloaded_error`, are turned into the right `kind`.
+Others follow from the HTTP status.

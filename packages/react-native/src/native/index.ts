@@ -23,6 +23,7 @@ export type {
   ActivityMessage,
   AgentSubscriber,
   AssistantMessage,
+  Interrupt,
   Message,
   ReasoningMessage,
   ToolCall,
@@ -35,6 +36,7 @@ export * from "./lib/react-core";
 export * from "./lib/fileSystem";
 export * from "./lib/uploader";
 export type { AjoraStorage } from "./lib/draft-store";
+export type { CreateThreadRequest, ThreadRecord } from "../core";
 export {
   AjoraIcon,
   type AjoraIconProps,

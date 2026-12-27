@@ -75,7 +75,7 @@ wrong and how to fix it.
 
 ## What you get
 
-|                                 |                                                                                                                                                           |
+| Feature                         | How it works                                                                                                                                              |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Streaming that reads well**   | Text appears at an even pace. Markdown with tables, code and LaTeX is drawn natively. A new question moves to the top, with its answer below it.          |
 | **You see what the agent does** | Steps, thoughts and sources, to be opened. A tool can have a [card of your own](docs/hooks-and-tools.md#a-card-for-a-tool).                               |
@@ -83,7 +83,7 @@ wrong and how to fix it.
 | **Made for phones**             | An answer [goes on](docs/offline-and-resume.md) after a lost connection or a closed app, and the agent is never asked twice. Drafts are kept.             |
 | **The whole composer**          | [Photos and files](docs/attachments.md), [voice](docs/voice.md), editing a question, and sending the next one during an answer.                           |
 | **Yours at every level**        | A [theme](docs/theming-and-customization.md), [slots](docs/chat-ui.md#slots) for each part, or [`useChat`](docs/own-ui.md) and a design of your own.      |
-| **A server to go with it**      | [`@ajora/server`](docs/server.md) signs users in, runs your agents and keeps each chat private. [Postgres](docs/postgres.md) shares them between servers. |
+| **Its own server**              | [`@ajora/server`](docs/server.md) signs users in, runs your agents and keeps each chat private. [Postgres](docs/postgres.md) shares them between servers. |
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/math-light.webp" alt="An answer with a formula, a block of code and a table" width="250" />

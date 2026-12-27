@@ -17,7 +17,7 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/streaming.webp" alt="An answer being written: first the text, then a list and a table" width="250" />
   <img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/approval-dark.webp" alt="The agent asks before it deletes a file, with the buttons Approve and Decline" width="250" />
-  <img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/tools-light.webp" alt="An answer with the steps of the agent above it and its sources below" width="250" />
+  <img src="https://raw.githubusercontent.com/habasefa/ajora/master/media/math-light.webp" alt="An answer with a formula, code and a table" width="250" />
 </p>
 
 A native chat between your users and your agent. It streams answers, shows what the agent does, asks before something happens, and

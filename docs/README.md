@@ -1,52 +1,60 @@
 # Ajora documentation
 
-Ajora is a mobile chat surface for agents exposed by
-[`@ajora/server`](../packages/server/README.md) or another CopilotKit-compatible
-runtime. Start with the quick start, then use the task guides as you customize
-the UI and behavior.
+Ajora is an AI agent chat for React Native and Expo, with the server to go with it.
 
-## Start here
+**New here?** [Getting started](getting-started.md) takes you from an empty Expo app to a chat that
+streams its answers, and then to your own agent.
 
-1. [Add Ajora to your app](getting-started.md), with or without a server.
-2. [Understand the runtime model](core-concepts.md) and connect an agent.
-3. [Customize the chat UI](chat-ui.md) or use a complete alternative shell.
-4. Add [hooks, tools, and interactive tool UI](hooks-and-tools.md).
-5. Browse the [API reference](api-reference.md) when wiring a specific prop.
+## Set up
 
-## Guides
+| Guide                                 | What it covers                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------ |
+| [Getting started](getting-started.md) | Add the chat to an app, connect a server, sign users in                  |
+| [Core concepts](core-concepts.md)     | Agents, threads, runs and models, and which side is responsible for what |
+| [Server](server.md)                   | Run agents, sign-in, options, routes, proxies                            |
+| [Postgres](postgres.md)               | Keep chats, share them between servers, limits and titles                |
 
-| Guide                                                     | Use it when you need to...                                           |
-| --------------------------------------------------------- | -------------------------------------------------------------------- |
-| [Getting started](getting-started.md)                     | Install peer dependencies and configure native projects              |
-| [Core concepts](core-concepts.md)                         | Understand providers, transports, agents, threads, and models        |
-| [Chat UI](chat-ui.md)                                     | Choose chat, popup, or sidebar; customize slots and callbacks        |
-| [Error handling](error-handling.md)                       | Report errors, change what users see, or send errors from a server   |
-| [Draw the chat yourself](own-ui.md)                       | Use the conversation with an interface of your own                   |
-| [Voice input](voice.md)                                   | Let users speak their messages                                       |
-| [Hooks and tools](hooks-and-tools.md)                     | Attach context, define tools, render tool calls, or request approval |
-| [Theming and customization](theming-and-customization.md) | Set themes, override styles, and enable attachment uploads           |
-| [API reference](api-reference.md)                         | Look up public props, hook arguments, and return values              |
-| [Troubleshooting](troubleshooting.md)                     | Diagnose setup, network, native build, or runtime errors             |
+## Make it yours
 
-Release notes are kept with each package: [`@ajora/react-native`](../packages/react-native/CHANGELOG.md),
-[`@ajora/server`](../packages/server/CHANGELOG.md) and
+| Guide                                                               | What it covers                                                       |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [Chat UI](chat-ui.md)                                               | Full screen, popup or sheet. Composer, suggestions, scrolling, slots |
+| [Theming](theming-and-customization.md)                             | Colors, type, dark mode, presets, styles for single parts            |
+| [Draw it yourself](own-ui.md)                                       | The conversation as a hook, with a design of your own                |
+| [Localization and accessibility](localization-and-accessibility.md) | Texts, right to left, screen readers, known limits                   |
+
+## Let the agent do things
+
+| Guide                                         | What it covers                                               |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| [Tools and generative UI](hooks-and-tools.md) | Tools in the app, cards for tool calls, sources, app context |
+| [Approvals](approvals.md)                     | Ask the user before something happens                        |
+| [Attachments](attachments.md)                 | Photos and files, from the picker to the model               |
+| [Voice input](voice.md)                       | A microphone in the composer                                 |
+
+## Rely on it
+
+| Guide                                                     | What it covers                                  |
+| --------------------------------------------------------- | ----------------------------------------------- |
+| [Threads and history](threads.md)                         | Open, list, rename and delete chats             |
+| [Offline, reconnecting and drafts](offline-and-resume.md) | What survives a lost connection or a closed app |
+| [Error handling](error-handling.md)                       | Report errors, and change what users see        |
+| [Performance](performance.md)                             | What keeps the chat fast, and how to measure it |
+
+## Look up
+
+| Page                                  | What it covers                                                  |
+| ------------------------------------- | --------------------------------------------------------------- |
+| [API reference](api-reference.md)     | Components, props, hooks and types of `@ajora/react-native`     |
+| [Troubleshooting](troubleshooting.md) | `npx ajora doctor`, and symptoms with their fixes               |
+| [Upgrading](upgrading.md)             | Between versions, and from `react-native-ajora`                 |
+| [Coding agents](coding-agents.md)     | A skill that teaches Claude Code, Codex and others to use Ajora |
+
+Changelogs: [`@ajora/react-native`](../packages/react-native/CHANGELOG.md),
+[`@ajora/server`](../packages/server/CHANGELOG.md),
 [`@ajora/postgres`](../packages/postgres/CHANGELOG.md).
 
-## Coding agents
+These guides are for the latest release. The three packages are released together, with the same
+version. A newer server works with older apps.
 
-`npx ajora skill` puts instructions for coding agents, such as Claude Code or
-Codex, into your project. They belong to the version you have installed. The same
-is in [`llms.txt`](../llms.txt).
-
-## Working from source
-
-See [CONTRIBUTING.md](../CONTRIBUTING.md) for repository setup, test commands,
-and the pull request checklist. The [example app](../example-app)
-shows the same chat in three looks.
-
-## Versioning
-
-The documentation on `master` is for the latest published release. All three
-packages are released together, with the same version. Use the app package and the
-server in versions that are not far apart; a newer server also works with older
-apps.
+To work on Ajora itself, read [CONTRIBUTING.md](../CONTRIBUTING.md).

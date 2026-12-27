@@ -56,9 +56,18 @@ npm run format
 npm run check:docs
 ```
 
-`check:docs` also checks the types of every example that starts with an import, so
-run `npm run build` before it. The guides are part of the skill for coding agents in
-`packages/react-native/skills`: the build copies them.
+`check:docs` compiles every `ts` and `tsx` block of the guides against the packages, so run
+`npm run build` before it. A block without imports is an excerpt: what it uses of Ajora, React and
+React Native is imported for it. In the API reference it also checks each `declare function` and each
+table below a `<!-- props of … -->` line. Links to this repository on GitHub and to headings are
+checked too.
+
+The guides are part of the skill for coding agents in `packages/react-native/skills`: the build copies
+them. The README of a package is shown alone on npm, so its links and pictures need complete addresses.
+`npm run check:packages` fails if a package would be published without one.
+
+The pictures come from the example app; its [README](example-app/README.md#pictures-for-the-guides)
+says how to take them again.
 
 ## Run the example
 

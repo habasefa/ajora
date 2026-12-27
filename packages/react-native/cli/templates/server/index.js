@@ -8,7 +8,7 @@ const port = Number(process.env.PORT ?? 3000);
 const runtime = new AjoraRuntime({
   // Lets everyone in on your own computer. Before you put the server online,
   // replace it with `authenticate`, which finds the user of a request:
-  // https://github.com/habasefa/ajora/tree/master/packages/server#readme
+  // https://github.com/habasefa/ajora/blob/master/docs/server.md#sign-in
   allowAnonymousInDevelopment: true,
   agents: { default: new EchoAgent() },
   // Chats are kept in memory, until the server stops. `@ajora/postgres` keeps

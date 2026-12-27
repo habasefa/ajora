@@ -1,19 +1,18 @@
 # API reference
 
-This reference describes the public entry point:
+Everything here is exported from `@ajora/react-native`, except `VoiceInput`, which is in
+[`@ajora/react-native/voice`](voice.md). Do not import from paths inside the package.
 
-```tsx
-import { AjoraChat, useAgent } from "@ajora/react-native";
-```
-
-TypeScript definitions in the installed package are the
-canonical source when a type and this guide differ.
+The props and signatures on this page are checked against the package's types on every change.
+For the server, see [Server](server.md#options) and [Postgres](postgres.md#options).
 
 ## Components
 
 ### `Ajora`
 
 A complete chat with everything it needs around it. Give it `url` or `demo`.
+
+<!-- props of AjoraProps -->
 
 | Prop          | Type                            | Default     | Description                                                                                 |
 | ------------- | ------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
@@ -30,91 +29,90 @@ A complete chat with everything it needs around it. Give it `url` or `demo`.
 
 ### `AjoraProvider`
 
-Root provider for runtime connection and shared agent state.
+The connection to the server, and what all chats below it share.
 
-| Prop                      | Type                                  | Default          | Description                                               |
-| ------------------------- | ------------------------------------- | ---------------- | --------------------------------------------------------- |
-| `children`                | `ReactNode`                           | required         | Descendants that use Ajora                                |
-| `runtimeUrl`              | `string`                              | —                | Runtime endpoint; required unless using a local dev agent |
-| `headers`                 | `Record<string, string>`              | `{}`             | Headers sent with runtime requests                        |
-| `properties`              | `Record<string, unknown>`             | `{}`             | Application properties forwarded to the runtime           |
-| `useSingleEndpoint`       | `boolean`                             | `false`          | Selects single AG-UI endpoint transport                   |
-| `agents__unsafe_dev_only` | `Record<string, AbstractAgent>`       | `{}`             | Local development agents; not a production server         |
-| `renderToolCalls`         | `ReactToolCallRenderer<any>[]`        | —                | Stable tool renderer registry                             |
-| `renderActivityMessages`  | `ReactActivityMessageRenderer<any>[]` | —                | Stable activity renderer registry                         |
-| `renderCustomMessages`    | `ReactCustomMessageRenderer[]`        | —                | Stable custom-message renderer registry                   |
-| `frontendTools`           | `ReactFrontendTool[]`                 | —                | Stable static frontend tool registry                      |
-| `humanInTheLoop`          | `ReactHumanInTheLoop[]`               | —                | Stable static interactive-tool registry                   |
-| `uploadAttachment`        | `UploadAttachmentFn`                  | —                | Enables attachments and uploads local files               |
-| `attachmentLimits`        | `AttachmentLimits`                    | package defaults | Validates count, size, and MIME types                     |
-| `maxFollowUpRuns`         | `number`                              | `25`             | Automatic runs in a row with frontend tool results        |
-| `preferences`             | `Partial<AjoraRuntimePreferences>`    | package defaults | Client preferences such as haptics                        |
-| `iconFamilies`            | `AjoraIconFamilies`                   | Ionicons         | Icon components that suggestions use by name              |
-| `storage`                 | `AjoraStorage`                        | —                | Keeps [drafts](core-concepts.md) when the app is closed   |
-| `storageKey`              | `string`                              | `"ajora"`        | Key in `storage`; include the user's ID                   |
-| `onError`                 | `(event: AjoraErrorEvent) => void`    | —                | Called once for each [failure](error-handling.md)         |
+<!-- props of AjoraProviderProps -->
 
-Attachment defaults allow 10 files, 25 MiB per file, and JPEG, PNG, WebP,
-HEIC, PDF, or plain text. Override individual fields as needed.
+| Prop                      | Type                                  | Default          | Description                                                                                     |
+| ------------------------- | ------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------- |
+| `children`                | `ReactNode`                           | required         | Descendants that use Ajora                                                                      |
+| `runtimeUrl`              | `string`                              | —                | Address of the server. Required, except with a local agent                                      |
+| `headers`                 | `Record<string, string>`              | `{}`             | Headers sent with runtime requests                                                              |
+| `properties`              | `Record<string, unknown>`             | `{}`             | Application properties forwarded to the runtime                                                 |
+| `useSingleEndpoint`       | `boolean`                             | `false`          | Selects single AG-UI endpoint transport                                                         |
+| `agents__unsafe_dev_only` | `Record<string, AbstractAgent>`       | `{}`             | Local development agents; not a production server                                               |
+| `renderToolCalls`         | `ReactToolCallRenderer<any>[]`        | —                | Stable tool renderer registry                                                                   |
+| `renderActivityMessages`  | `ReactActivityMessageRenderer<any>[]` | —                | Stable activity renderer registry                                                               |
+| `renderCustomMessages`    | `ReactCustomMessageRenderer[]`        | —                | Stable custom-message renderer registry                                                         |
+| `frontendTools`           | `ReactFrontendTool[]`                 | —                | Stable static frontend tool registry                                                            |
+| `humanInTheLoop`          | `ReactHumanInTheLoop[]`               | —                | Stable static interactive-tool registry                                                         |
+| `uploadAttachment`        | `UploadAttachmentFn`                  | —                | Enables attachments and uploads local files                                                     |
+| `attachmentLimits`        | `AttachmentLimits`                    | package defaults | Validates count, size, and MIME types                                                           |
+| `maxFollowUpRuns`         | `number`                              | `25`             | Automatic runs in a row with frontend tool results                                              |
+| `preferences`             | `Partial<AjoraRuntimePreferences>`    | package defaults | Client preferences such as haptics                                                              |
+| `iconFamilies`            | `AjoraIconFamilies`                   | Ionicons         | Icon components that suggestions use by name                                                    |
+| `storage`                 | `AjoraStorage`                        | —                | Keeps [drafts](offline-and-resume.md#keep-drafts-when-the-app-is-closed) when the app is closed |
+| `storageKey`              | `string`                              | `"ajora"`        | Key in `storage`; include the user's ID                                                         |
+| `onError`                 | `(event: AjoraErrorEvent) => void`    | —                | Called once for each [failure](error-handling.md)                                               |
 
-Nested `children` can use `useAjora()` to read:
+By default, 10 files of 25 MB each are allowed: JPEG, PNG, WebP, HEIC, PDF and plain text. `@ajora/server`
+[allows less](attachments.md#limits).
 
-```ts
-const {
-  ajora,
-  executingToolCallIds,
-  runtimeConnectionStatus,
-  attachmentsEnabled,
-  uploadAttachment,
-  attachmentLimits,
-} = useAjora();
+`useAjora()` gives components below it the client itself, for what no hook covers:
+
+```tsx
+function ConnectionStatus() {
+  const { ajora, runtimeConnectionStatus } = useAjora();
+  return (
+    <Text>
+      {runtimeConnectionStatus} {ajora.runtimeUrl}
+    </Text>
+  );
+}
 ```
 
 ### `AjoraChat`
 
-High-level chat component. It selects an agent, connects a thread, loads
-history, renders suggestions, submits turns, and manages draft and error state.
+One conversation: messages, composer, suggestions, history, drafts and errors. Needs an `AjoraProvider` above it.
 
-| Prop                    | Type                                         | Default          | Description                          |
-| ----------------------- | -------------------------------------------- | ---------------- | ------------------------------------ |
-| `agentId`               | `string`                                     | `"default"`      | Runtime agent to use                 |
-| `modelId`               | `string`                                     | runtime fallback | Model ID for runs                    |
-| `threadId`              | `string`                                     | generated UUID   | Persisted conversation ID            |
-| `isNewThread`           | `boolean`                                    | no `threadId`    | Open on the empty state, not loading |
-| `labels`                | `Partial<AjoraChatLabels>`                   | English defaults | UI and accessibility copy            |
-| `starterSuggestions`    | `Suggestion[]`                               | —                | Suggestions for the empty state      |
-| `suggestions`           | `Suggestion[]`                               | configured ones  | Suggestions after an answer          |
-| `textSelectable`        | `boolean`                                    | renderer default | Whether message text can be selected |
-| `isLoading`             | `boolean`                                    | `false`          | App-owned loading state              |
-| `isModalDefaultOpen`    | `boolean`                                    | `true`           | Initial open state for shell configs |
-| `inputProps`            | `Partial<AjoraChatInputProps>`               | —                | Composer configuration               |
-| `style`                 | `StyleProp<ViewStyle>`                       | —                | Root view style                      |
-| `safeAreaEdges`         | `("top" \| "right" \| "bottom" \| "left")[]` | none             | Screen edges the chat reaches        |
-| `onSendError`           | `(error: AjoraError) => void`                | —                | Called when a run fails              |
-| `describeError`         | `DescribeError`                              | labels           | Text and button for an error         |
-| `textRenderer`          | `(props) => ReactNode`                       | —                | Renders both message roles           |
-| `userTextRenderer`      | `(props) => ReactNode`                       | —                | Renders only user text               |
-| `assistantTextRenderer` | `(props) => ReactNode`                       | —                | Renders only assistant text          |
-| `onRegenerate`          | `(message: AssistantMessage) => void`        | internal         | Overrides regeneration               |
-| `onMessageLongPress`    | `(message: Message) => void`                 | internal         | Overrides long-press behavior        |
-| `autoScroll`            | `boolean`                                    | internal default | Follow new and streaming content     |
-| `showThinkingIndicator` | `boolean`                                    | internal default | Show active-run thinking UI          |
-| `showEmptyState`        | `boolean`                                    | internal default | Show empty chat UI                   |
-| `showLoadingState`      | `boolean`                                    | internal default | Show loading UI                      |
+<!-- props of AjoraChatProps -->
 
-Text renderers have the type `AjoraTextRenderer`. `streaming` is true while the
-assistant is still writing the message:
+| Prop                    | Type                                         | Default          | Description                                           |
+| ----------------------- | -------------------------------------------- | ---------------- | ----------------------------------------------------- |
+| `agentId`               | `string`                                     | `"default"`      | Runtime agent to use                                  |
+| `modelId`               | `string`                                     | runtime fallback | Model ID for runs                                     |
+| `threadId`              | `string`                                     | generated UUID   | Persisted conversation ID                             |
+| `isNewThread`           | `boolean`                                    | no `threadId`    | Open on the empty state, not loading                  |
+| `labels`                | `Partial<AjoraChatLabels>`                   | English defaults | UI and accessibility copy                             |
+| `starterSuggestions`    | `Suggestion[]`                               | —                | Suggestions for the empty state                       |
+| `suggestions`           | `Suggestion[]`                               | configured ones  | Suggestions after an answer                           |
+| `textSelectable`        | `boolean`                                    | renderer default | Whether message text can be selected                  |
+| `isLoading`             | `boolean`                                    | `false`          | App-owned loading state                               |
+| `isModalDefaultOpen`    | `boolean`                                    | `true`           | Initial open state for shell configs                  |
+| `inputProps`            | `Partial<AjoraChatInputProps>`               | —                | Composer configuration                                |
+| `style`                 | `StyleProp<ViewStyle>`                       | —                | Root view style                                       |
+| `safeAreaEdges`         | `("top" \| "right" \| "bottom" \| "left")[]` | none             | Screen edges the chat reaches                         |
+| `onSendError`           | `(error: AjoraError) => void`                | —                | Called when a run fails                               |
+| `describeError`         | `DescribeError`                              | labels           | Text and button for an error                          |
+| `renderInterrupt`       | `RenderInterrupt`                            | a card           | [A question of the agent](approvals.md#your-own-card) |
+| `textRenderer`          | `(props) => ReactNode`                       | —                | Renders both message roles                            |
+| `userTextRenderer`      | `(props) => ReactNode`                       | —                | Renders only user text                                |
+| `assistantTextRenderer` | `(props) => ReactNode`                       | —                | Renders only assistant text                           |
+| `onRegenerate`          | `(message: AssistantMessage) => void`        | internal         | Overrides regeneration                                |
+| `onMessageLongPress`    | `(message: Message) => void`                 | internal         | Overrides long-press behavior                         |
+| `autoScroll`            | `boolean`                                    | internal default | Follow new and streaming content                      |
+| `showThinkingIndicator` | `boolean`                                    | internal default | Show active-run thinking UI                           |
+| `showEmptyState`        | `boolean`                                    | internal default | Show empty chat UI                                    |
+| `showLoadingState`      | `boolean`                                    | internal default | Show loading UI                                       |
 
-```ts
-type AjoraTextRenderer = (props: {
-  content: string;
-  streaming?: boolean;
-}) => React.ReactNode;
-```
+Text renderers have the type `AjoraTextRenderer`: `(props: { content: string; streaming?: boolean }) => ReactNode`.
+`streaming` is true while the assistant is still writing the message.
 
 #### Chat slots
 
-Pass a component, partial default props, or a supported class string:
+Each takes a component, or props for the built-in one. [Chat UI](chat-ui.md#slots) has examples.
+
+<!-- props of AjoraChatProps -->
 
 | Slot                   | Replaces                          |
 | ---------------------- | --------------------------------- |
@@ -128,23 +126,26 @@ Pass a component, partial default props, or a supported class string:
 | `loadingState`         | Initial/history loading UI        |
 | `errorMessage`         | Run-error UI                      |
 
-`chatView` replaces the complete view. Slots named in the view take priority
-over a rest prop with the same name.
+`chatView` replaces the complete view.
 
 ### `AjoraPopup`
 
-Extends the chat props except `chatView`.
+All props of `AjoraChat` except `chatView`, and:
 
-| Additional prop | Type       | Description               |
-| --------------- | ---------- | ------------------------- |
-| `defaultOpen`   | `boolean`  | Initial modal state       |
-| `header`        | slot props | Replaces the modal header |
+<!-- props of AjoraPopupProps -->
+
+| Additional prop | Type       | Description                               |
+| --------------- | ---------- | ----------------------------------------- |
+| `defaultOpen`   | `boolean`  | Whether it starts open; `true` by default |
+| `header`        | slot props | Replaces the modal header                 |
 
 The popup includes `AjoraChatToggleButton` and an animated modal.
 
 ### `AjoraSidebar`
 
-Extends the chat props except `chatView`.
+All props of `AjoraChat` except `chatView`, and:
+
+<!-- props of AjoraSidebarProps -->
 
 | Additional prop        | Type       | Description                                         |
 | ---------------------- | ---------- | --------------------------------------------------- |
@@ -173,18 +174,19 @@ The package exports lower-level components for composition:
 - `AjoraPopupView`, `AjoraSidebarView`
 - `AjoraMentionSuggestions`
 
-Check the exported `*Props` type for each component before composing it outside
-the high-level shells.
+The props of each are exported as `<name>Props`.
 
 ## Composer
 
 ### `AjoraChatInput`
 
-Common props:
+Set these with `inputProps`:
+
+<!-- props of AjoraChatInputProps -->
 
 | Prop                          | Type                                      | Description                                             |
 | ----------------------------- | ----------------------------------------- | ------------------------------------------------------- |
-| `value`                       | `string`                                  | Controlled text value                                   |
+| `value`                       | `string`                                  | The text, if your app holds it itself                   |
 | `onChange`                    | `(value: string) => void`                 | Text change callback                                    |
 | `onSubmitMessage`             | `(value, attachments?, restore?) => void` | Submit a turn                                           |
 | `onStop`                      | `() => void`                              | Stop the active run                                     |
@@ -211,6 +213,8 @@ Common props:
 | `attachmentDraft`             | `AttachmentDraft`                         | Keeps the attachments outside of the composer           |
 | `attachmentOptions`           | `AttachmentOption[]`                      | Choices in the attachment sheet                         |
 | `attachmentPicker`            | component                                 | Replaces the attachment sheet                           |
+| `onAttachmentRejected`        | `(rejections) => void`                    | Says why a file was refused, instead of the composer    |
+| `icons`                       | `{ send?, stop?, attachment?, … }`        | Replaces single icons                                   |
 | `showSettingsButton`          | `boolean`                                 | Show settings affordance                                |
 | `onSettingsPress`             | `() => void`                              | Replaces opening the agent picker                       |
 | `settingsButton`              | `ReactElement`                            | Replaces the settings button and agent picker           |
@@ -222,17 +226,17 @@ Subcomponent slots include `textInput`, `sendButton`, `stopButton`,
 text input while `mode` is `"transcribe"`.
 
 `onSubmitMessage` also receives `restore`, which puts the message back into the
-composer. See [Errors](chat-ui.md#errors).
+composer and returns `true`, or returns `false` if the user has begun another one.
 
 ## Hooks
 
 ### `useAgent`
 
 ```ts
-useAgent(options?: {
+declare function useAgent(options?: {
   agentId?: string;
   updates?: UseAgentUpdate[];
-}): { agent: AbstractAgent }
+}): { agent: AbstractAgent };
 ```
 
 `UseAgentUpdate` values:
@@ -246,7 +250,11 @@ While an answer arrives, the component redraws at most 30 times per second.
 ### `useChat`
 
 ```ts
-useChat(options?: { agentId?: string; threadId?: string; modelId?: string }): {
+declare function useChat(options?: {
+  agentId?: string;
+  threadId?: string;
+  modelId?: string;
+}): {
   threadId: string;
   messages: Message[];
   isRunning: boolean;
@@ -259,7 +267,7 @@ useChat(options?: { agentId?: string; threadId?: string; modelId?: string }): {
   answer: (interruptId: string, payload: unknown) => void;
   cancel: (interruptId: string) => void;
   isAnswered: (interruptId: string) => boolean;
-}
+};
 ```
 
 For a [screen that you draw yourself](own-ui.md).
@@ -267,12 +275,12 @@ For a [screen that you draw yourself](own-ui.md).
 ### `useInterrupts`
 
 ```ts
-useInterrupts(options?: { agentId?: string }): {
+declare function useInterrupts(options?: { agentId?: string }): {
   interrupts: Interrupt[];
   answer: (interruptId: string, payload: unknown) => void;
   cancel: (interruptId: string) => void;
   isAnswered: (interruptId: string) => boolean;
-}
+};
 ```
 
 What the agent asks before it goes on. It goes on once every interrupt has an
@@ -281,7 +289,7 @@ answer. An approval is answered with `{ approved: true }` or `{ approved: false 
 ### `useAgentMessages`
 
 ```ts
-useAgentMessages(options?: { agentId?: string }): Message[]
+declare function useAgentMessages(options?: { agentId?: string }): Message[];
 ```
 
 The messages for a chat screen of your own. Text appears at an even pace while
@@ -293,10 +301,10 @@ arrived so far, also what is not shown yet.
 ### `useAgentContext`
 
 ```ts
-useAgentContext({
+declare function useAgentContext(options: {
   description: string;
   value: JsonSerializable;
-}): void
+}): void;
 ```
 
 Registers while mounted and unregisters on cleanup.
@@ -304,36 +312,29 @@ Registers while mounted and unregisters on cleanup.
 ### `useFrontendTool`
 
 ```ts
-useFrontendTool<T extends Record<string, unknown>>(
+declare function useFrontendTool<T extends Record<string, unknown>>(
   tool: ReactFrontendTool<T>,
   deps?: ReadonlyArray<unknown>,
-): void
+): void;
 ```
 
-`ReactFrontendTool<T>` extends:
+<!-- props of ReactFrontendTool -->
 
-```ts
-{
-  name: string;
-  description?: string;
-  parameters?: z.ZodType<T>;
-  handler?: (
-    args: T,
-    toolCall: ToolCall,
-    options: { signal: AbortSignal },
-  ) => Promise<unknown>;
-  followUp?: boolean;
-  /** Only waits for the user, so it may start again after a restart. */
-  waitsForUser?: boolean;
-  agentId?: string;
-  render?: ReactToolCallRenderer<T>["render"];
-}
-```
+| Property       | Description                                                                |
+| -------------- | -------------------------------------------------------------------------- |
+| `name`         | What the model calls it                                                    |
+| `description`  | What it does, for the model                                                |
+| `parameters`   | A schema. The handler gets what the schema makes of the arguments          |
+| `handler`      | `(args, toolCall, { signal }) => Promise<unknown>`                         |
+| `followUp`     | `false` keeps the agent from going on after the tool                       |
+| `waitsForUser` | It only waits for the user, so it may start again after the app was closed |
+| `agentId`      | Only for this agent                                                        |
+| `render`       | Its card                                                                   |
 
 ### `useApproval`
 
 ```ts
-useApproval<T extends Record<string, unknown>>(options: {
+declare function useApproval<T extends Record<string, unknown>>(options: {
   name: string;
   description?: string;
   parameters?: z.ZodType<T>;
@@ -346,19 +347,19 @@ useApproval<T extends Record<string, unknown>>(options: {
   approveLabel?: string;
   declineLabel?: string;
   isDestructive?: boolean;
-}): void
+}): void;
 ```
 
 The agent gets `{ approved: true }` or `{ approved: false }`. See
-[Approvals](hooks-and-tools.md#approvals).
+[Approvals](approvals.md).
 
 ### `useHumanInTheLoop`
 
 ```ts
-useHumanInTheLoop<T extends Record<string, unknown>>(
+declare function useHumanInTheLoop<T extends Record<string, unknown>>(
   tool: ReactHumanInTheLoop<T>,
   deps?: ReadonlyArray<unknown>,
-): void
+): void;
 ```
 
 Same registration fields as a frontend tool, except `handler` is managed by
@@ -369,52 +370,33 @@ open when the app was closed is asked again.
 ### `useSuggestions`
 
 ```ts
-useSuggestions(options?: { agentId?: string }): {
+declare function useSuggestions(options?: { agentId?: string }): {
   suggestions: Suggestion[];
   reloadSuggestions: () => void;
   clearSuggestions: () => void;
   isLoading: boolean;
-}
+};
 ```
 
 ### `useConfigureSuggestions`
 
-Accepts either:
+Takes instructions for the agent, or a fixed list, while the component is there.
+[Suggestions](chat-ui.md#suggestions) explains them.
 
-```ts
-{
-  instructions: string;
-  minSuggestions?: number;
-  maxSuggestions?: number;
-  available?: SuggestionAvailability;
-  providerAgentId?: string;
-  consumerAgentId?: string;
-}
-```
-
-or:
-
-```ts
-{
-  suggestions: Array<{
-    id?: string;
-    title: string;
-    message: string;
-    icon?: IconName;
-    iconFamily?: IconFamily;
-  }>;
-  available?: SuggestionAvailability;
-  consumerAgentId?: string;
-}
-```
-
-`SuggestionAvailability` is `"before-first-message"`,
-`"after-first-message"`, `"always"`, or `"disabled"`.
+| Option                             | For          | Default                                                                       |
+| ---------------------------------- | ------------ | ----------------------------------------------------------------------------- |
+| `instructions`                     | Instructions | required                                                                      |
+| `minSuggestions`, `maxSuggestions` | Instructions | 1 and 3                                                                       |
+| `titleDescription`                 | Instructions | Asks for short button labels                                                  |
+| `providerAgentId`                  | Instructions | `"default"`: the agent that makes them                                        |
+| `suggestions`                      | A list       | required. `{ title, message, id?, icon?, iconFamily? }`                       |
+| `available`                        | Both         | `"after-first-message"` for instructions, `"before-first-message"` for a list |
+| `consumerAgentId`                  | Both         | All agents: whose chat shows them                                             |
 
 ### `useHistory`
 
 ```ts
-useHistory({
+declare function useHistory(options: {
   agentId?: string;
   threadId?: string | null;
   pageSize?: number;
@@ -426,7 +408,7 @@ useHistory({
   loadMore: () => Promise<void>;
   reload: () => Promise<void>;
   retry: () => Promise<void>; // repeats the load that failed
-}
+};
 ```
 
 The default page size is 50.
@@ -434,7 +416,7 @@ The default page size is 50.
 ### `useThreads`
 
 ```ts
-useThreads({
+declare function useThreads(options: {
   agentId?: string;
   resourceId: string;
   pageSize?: number;
@@ -449,7 +431,7 @@ useThreads({
   createThread: (
     request?: Omit<CreateThreadRequest, "signal">,
   ) => Promise<ThreadRecord>;
-}
+};
 ```
 
 The default page size is 20.
@@ -457,19 +439,26 @@ The default page size is 20.
 ### `useLiveThinking`
 
 ```ts
-useLiveThinking(options?: {
-  agentId?: string;
-}): {
+declare function useLiveThinking(options?: { agentId?: string }): {
   title?: string;
   text: string;
   isActive: boolean;
-}
+};
 ```
+
+### `useIsReconnecting`
+
+```ts
+declare function useIsReconnecting(options?: { agentId?: string }): boolean;
+```
+
+Whether the connection of the current answer broke and is being repaired. See
+[Offline](offline-and-resume.md#going-on-with-an-answer).
 
 ### `useAttachmentUploader`
 
 ```ts
-useAttachmentUploader({
+declare function useAttachmentUploader(options: {
   uploadAttachment?: UploadAttachmentFn;
   limits?: AttachmentLimits;
   /** Keep the attachments elsewhere. Another `key` is another list. */
@@ -491,18 +480,18 @@ useAttachmentUploader({
   allSettled: boolean;
   isUploading: boolean;
   hasErrors: boolean;
-}
+};
 ```
 
 ### `useAjoraHaptics`
 
 ```ts
-useAjoraHaptics(): {
+declare function useAjoraHaptics(): {
   impactLight: () => void;
   impactMedium: () => void;
   notifySuccess: () => void;
   notifyError: () => void;
-}
+};
 ```
 
 Callbacks no-op unless the provider sets `preferences.hapticsEnabled` and
@@ -519,37 +508,37 @@ Callbacks no-op unless the provider sets `preferences.hapticsEnabled` and
 
 ## Themes
 
-Theme exports include:
+| Export                                                                 | What it is                                     |
+| ---------------------------------------------------------------------- | ---------------------------------------------- |
+| `AjoraThemeProvider`                                                   | `theme` and `darkMode` for everything below it |
+| `createAjoraTheme`                                                     | A complete theme from a partial one            |
+| `themePresets`, `lightTheme`, `darkTheme`                              | Ready-made themes                              |
+| `createPresetTheme`, `getVariantConfig`, `getSizeConfig`               | Themes by density and size                     |
+| `useAjoraTheme`, `useAjoraColors`, `useAjoraSpacing`                   | The current theme, for components of your own  |
+| `AjoraTheme`, `AjoraThemeCustomization`, `AjoraColors`                 | Types                                          |
+| `AjoraTypography`, `AjoraSpacing`, `AjoraBorderRadius`, `AjoraShadows` | Types                                          |
 
-- `AjoraThemeProvider`
-- `lightTheme`, `darkTheme`
-- `createAjoraTheme`
-- `themePresets`
-- `createPresetTheme`, `getVariantConfig`, `getSizeConfig`
-- `useAjoraTheme`, `useAjoraColors`, `useAjoraSpacing`
-- `AjoraTheme`, `AjoraColors`, `AjoraTypography`, `AjoraSpacing`,
-  `AjoraBorderRadius`, `AjoraShadows`
+[Theming](theming-and-customization.md) has examples.
 
-Read the [theming guide](theming-and-customization.md) for complete examples.
+## Errors
 
-## Tool and renderer types
+`AjoraError`, `AjoraErrorKind`, `AjoraErrorEvent`, `AjoraCoreErrorCode` and `DescribeError` are described in
+[Error handling](error-handling.md).
 
-Exported types include:
+## Tools and cards
 
-- `FrontendTool<T>`
-- `ReactFrontendTool<T>`
-- `ReactHumanInTheLoop<T>`
-- `ReactToolCallRenderer<T>`
-- `ReactActivityMessageRenderer<T>`
-- `ReactCustomMessageRenderer`
-- `ToolCallStatus`
-- `defineToolCallRenderer`
+| Export                                     | What it is                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------ |
+| `defineToolCallRenderer`                   | A card for a tool, with typed arguments                            |
+| `ReactToolCallRenderer`                    | Its type, for `renderToolCalls`                                    |
+| `ReactActivityMessageRenderer`             | A card without a tool, for `renderActivityMessages`                |
+| `ReactCustomMessageRenderer`               | Something before or after each message, for `renderCustomMessages` |
+| `ReactFrontendTool`, `ReactHumanInTheLoop` | Tools for the provider instead of a hook                           |
+| `ToolCallStatus`                           | `"inProgress"`, `"executing"` or `"complete"`                      |
+| `SOURCES_ACTIVITY`, `AjoraSource`          | [The sources of an answer](hooks-and-tools.md#sources)             |
 
-`ToolCallStatus` is `"inProgress"`, `"executing"`, or `"complete"`.
+## Messages
 
-## Other utilities
-
-The package also exports file helpers, slot utilities, theme presets,
-animation config helpers, accessibility config helpers, and uploader types.
-For package-level composition, those helpers are supported from the root
-import; do not rely on internal file paths.
+`Message`, `UserMessage`, `AssistantMessage`, `ToolMessage`, `ReasoningMessage`, `ActivityMessage`, `ToolCall`,
+`AbstractAgent` and `AgentSubscriber` are the types of AG-UI 1.x. Import them from here, so that the app needs no
+AG-UI package of its own.

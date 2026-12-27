@@ -1,7 +1,13 @@
-import { AjoraProvider, useChat, type Message } from "@ajora/react-native";
-import { useMemo, useState } from "react";
+import {
+  AjoraProvider,
+  useAjora,
+  useChat,
+  type Message,
+} from "@ajora/react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -16,7 +22,13 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** None of Ajora's components: `useChat` has the conversation, you draw it. */
-export function OwnLook({ url }: { url?: string }) {
+export function OwnLook({
+  url,
+  firstMessage,
+}: {
+  url?: string;
+  firstMessage?: string;
+}) {
   if (!url) {
     return (
       <Text style={styles.hint}>
@@ -28,14 +40,21 @@ export function OwnLook({ url }: { url?: string }) {
   return (
     <AjoraProvider runtimeUrl={url}>
       <KeyboardProvider>
-        <Chat />
+        <Chat firstMessage={firstMessage} />
       </KeyboardProvider>
     </AjoraProvider>
   );
 }
 
-function Chat() {
+function Chat({ firstMessage }: { firstMessage?: string }) {
   const chat = useChat();
+  const isConnected = useAjora().runtimeConnectionStatus === "connected";
+  const isFirstSent = useRef(false);
+  useEffect(() => {
+    if (!firstMessage || !isConnected || isFirstSent.current) return;
+    isFirstSent.current = true;
+    void chat.send(firstMessage);
+  }, [chat, firstMessage, isConnected]);
   const [text, setText] = useState("");
   const { bottom } = useSafeAreaInsets();
   const keyboard = useReanimatedKeyboardAnimation();
@@ -124,7 +143,11 @@ function Key({ label, onPress }: { label: string; onPress: () => void }) {
 
 const GREEN = "#7CFFB2";
 const DIM = "#5C7567";
-const mono = { fontFamily: "monospace", fontSize: 15, lineHeight: 23 };
+const mono = {
+  fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }),
+  fontSize: 14,
+  lineHeight: 22,
+};
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#0B120E" },

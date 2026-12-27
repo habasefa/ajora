@@ -15,21 +15,28 @@ the app.
 ## Guides
 
 - [Getting started](https://raw.githubusercontent.com/habasefa/ajora/master/docs/getting-started.md): Set up an app, connect a server, sign users in
-- [Server](https://raw.githubusercontent.com/habasefa/ajora/master/packages/server/README.md): Run agents, sign-in, storage, threads
-- [Chat UI](https://raw.githubusercontent.com/habasefa/ajora/master/docs/chat-ui.md): Shells, slots, labels, suggestions, composer
-- [Hooks and tools](https://raw.githubusercontent.com/habasefa/ajora/master/docs/hooks-and-tools.md): App tools, approvals, cards, context
-- [Draw the chat yourself](https://raw.githubusercontent.com/habasefa/ajora/master/docs/own-ui.md): `useChat` with an interface of your own
-- [Theming](https://raw.githubusercontent.com/habasefa/ajora/master/docs/theming-and-customization.md): Themes, styles, attachments
+- [Server](https://raw.githubusercontent.com/habasefa/ajora/master/docs/server.md): Agents, Mastra, sign-in, options, routes, proxies
+- [Postgres](https://raw.githubusercontent.com/habasefa/ajora/master/docs/postgres.md): Keep chats, several servers, limits, titles
+- [Chat UI](https://raw.githubusercontent.com/habasefa/ajora/master/docs/chat-ui.md): Full screen, popup, sheet, slots, suggestions, composer
+- [Theming](https://raw.githubusercontent.com/habasefa/ajora/master/docs/theming-and-customization.md): Colors, type, dark mode, presets
+- [Tools and generative UI](https://raw.githubusercontent.com/habasefa/ajora/master/docs/hooks-and-tools.md): App tools, cards, sources, context
+- [Approvals](https://raw.githubusercontent.com/habasefa/ajora/master/docs/approvals.md): Ask the user before something happens
+- [Attachments](https://raw.githubusercontent.com/habasefa/ajora/master/docs/attachments.md): Photos and files, uploads, limits
 - [Voice input](https://raw.githubusercontent.com/habasefa/ajora/master/docs/voice.md): Microphone and transcription
-- [Troubleshooting](https://raw.githubusercontent.com/habasefa/ajora/master/docs/troubleshooting.md): Symptoms and fixes
+- [Threads and history](https://raw.githubusercontent.com/habasefa/ajora/master/docs/threads.md): Open, list, rename and delete chats
+- [Offline, reconnecting and drafts](https://raw.githubusercontent.com/habasefa/ajora/master/docs/offline-and-resume.md): What survives a lost connection or a closed app
+- [Draw the chat yourself](https://raw.githubusercontent.com/habasefa/ajora/master/docs/own-ui.md): `useChat` with an interface of your own
+- [Localization and accessibility](https://raw.githubusercontent.com/habasefa/ajora/master/docs/localization-and-accessibility.md): Translation, right to left, known limits
+- [Troubleshooting](https://raw.githubusercontent.com/habasefa/ajora/master/docs/troubleshooting.md): `npx ajora doctor`, symptoms and fixes
 
 ## Reference
 
 - [Skill for coding agents](https://raw.githubusercontent.com/habasefa/ajora/master/packages/react-native/skills/ajora/SKILL.md): One way for each task, and limits
 - [API reference](https://raw.githubusercontent.com/habasefa/ajora/master/docs/api-reference.md): Components, props, hooks
-- [Core concepts](https://raw.githubusercontent.com/habasefa/ajora/master/docs/core-concepts.md): Agents, threads, models, drafts
+- [Core concepts](https://raw.githubusercontent.com/habasefa/ajora/master/docs/core-concepts.md): Agents, threads, runs, messages, models
 - [Error handling](https://raw.githubusercontent.com/habasefa/ajora/master/docs/error-handling.md): Report and reword errors
-- [Upgrading](https://raw.githubusercontent.com/habasefa/ajora/master/docs/upgrading.md): What to change between versions
+- [Performance](https://raw.githubusercontent.com/habasefa/ajora/master/docs/performance.md): What keeps the chat fast
+- [Upgrading](https://raw.githubusercontent.com/habasefa/ajora/master/docs/upgrading.md): Between versions, and from react-native-ajora
 
 ## Optional
 

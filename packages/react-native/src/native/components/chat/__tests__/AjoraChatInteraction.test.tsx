@@ -142,6 +142,13 @@ describe("an agent that waits for the user", () => {
     screen.getByText("Gone");
   });
 
+  it("calls the tool by the name that the app gave it", async () => {
+    agent.script = ask(approval);
+    await renderChat({ labels: { toolNames: { delete_file: "Delete the file" } } });
+    await send("Clean up");
+    screen.getByText("Allow “Delete the file”?");
+  });
+
   it("asks again when the answer did not arrive", async () => {
     agent.script = ask(approval);
     await renderChat();

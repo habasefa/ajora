@@ -5,6 +5,12 @@ All notable changes to `@ajora/server` will be documented here. The format follo
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-27
+
+### Documentation
+
+- A new README and a [guide](../../docs/server.md). Nothing in the code changed.
+
 ## [1.0.1] - 2026-12-27
 
 The first stable release. Nothing breaks when you update from 0.3.0, and apps with

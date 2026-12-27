@@ -40,11 +40,32 @@ Nothing in the API was removed. `AjoraProvider` and `AjoraChat` stay as they are
 
 ## From `react-native-ajora`
 
-```bash
-npm uninstall react-native-ajora
-npx expo install @ajora/react-native
-npx ajora init
-```
+`react-native-ajora` moved to `@ajora/react-native` and gets no more versions.
 
-Change the imports to `@ajora/react-native`, then read
-[what else is different](../packages/react-native/CHANGELOG.md#020---2026-12-25).
+1. Replace the package, and let `init` install what the new one needs:
+
+   ```bash
+   npm uninstall react-native-ajora
+   npx expo install @ajora/react-native
+   npx ajora init
+   ```
+
+2. Change the imports from `react-native-ajora` to `@ajora/react-native`. `tsc` then names what was removed.
+3. Go through the list below. All of it is from 0.1 to 0.2; then read the sections above.
+
+4. Remove packages that Ajora no longer needs, unless you use them yourself: `moti`, `expo-linear-gradient`,
+   `react-native-svg`, `@expo/react-native-action-sheet`, `expo-linking` and the icon packages other than Ionicons.
+5. Build the app again.
+
+| Before                                         | Now                                                                                             |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `AjoraChatError`, `FetchHistoryError`          | [`AjoraError`](error-handling.md), with a `kind`                                                |
+| The `errorMessage` slot gets `message`         | It gets `error`                                                                                 |
+| The server's message was shown to users        | A general text is shown. Send your own as `userMessage`                                         |
+| 14 icon families were built in                 | Only Ionicons. Pass others as `iconFamilies` to the provider                                    |
+| `onSettingsPress` was called in addition       | It replaces the agent picker                                                                    |
+| Black and white, answers in a bubble           | Warm colors, no bubble. `themePresets.neutral` keeps the old colors                             |
+| `userBubbleStyle`, `containerStyle` and others | A [`style` on the slot](theming-and-customization.md#one-part-only). The old ones had no effect |
+| Threads came from a path of one app            | From `/threads` below `runtimeUrl`                                                              |
+
+The changelog has [every detail](../packages/react-native/CHANGELOG.md#020---2026-12-25).

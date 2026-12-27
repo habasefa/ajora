@@ -38,7 +38,7 @@ function shown(agent: Agent) {
   });
 }
 
-const WEATHER = '{"city":"Addis Ababa","celsius":21,"sky":"clear"}';
+const WEATHER = '{"city":"Lisbon","celsius":21,"sky":"Clear"}';
 
 describe.each(["rest", "single"] as const)("a conversation, %s", (transport) => {
   let handler: (request: Request) => Promise<Response>;
@@ -111,9 +111,9 @@ describe.each(["rest", "single"] as const)("a conversation, %s", (transport) => 
     await send("weather");
     await expectChat([
       "user: weather",
-      'assistant: get_weather({"city":"Addis Ababa"})',
+      'assistant: get_weather({"city":"Lisbon"})',
       `tool: ${WEATHER}`,
-      "assistant: It is **21 °C** and clear in Addis Ababa.",
+      "assistant: It is **21 °C** and clear in Lisbon, with a light wind from the sea. Good weather for the walk through Alfama.",
     ]);
   });
 
@@ -124,9 +124,9 @@ describe.each(["rest", "single"] as const)("a conversation, %s", (transport) => 
       "user: think",
       "assistant: (The user wants to see reasoning. I weigh two options, then pick the shorter one.) I thought about it first. Open the line above to see how.",
       "user: weather",
-      'assistant: get_weather({"city":"Addis Ababa"})',
+      'assistant: get_weather({"city":"Lisbon"})',
       `tool: ${WEATHER}`,
-      "assistant: It is **21 °C** and clear in Addis Ababa.",
+      "assistant: It is **21 °C** and clear in Lisbon, with a light wind from the sea. Good weather for the walk through Alfama.",
     ]);
   });
 
@@ -159,9 +159,9 @@ describe.each(["rest", "single"] as const)("a conversation, %s", (transport) => 
     await core.runAgent({ agent });
     await expectChat([
       "user: weather",
-      'assistant: get_weather({"city":"Addis Ababa"})',
+      'assistant: get_weather({"city":"Lisbon"})',
       `tool: ${WEATHER}`,
-      "assistant: It is **21 °C** and clear in Addis Ababa.",
+      "assistant: It is **21 °C** and clear in Lisbon, with a light wind from the sea. Good weather for the walk through Alfama.",
     ]);
   });
 
@@ -183,7 +183,7 @@ describe.each(["rest", "single"] as const)("a conversation, %s", (transport) => 
     await send("break");
     expect(shown(agent)).toEqual([
       "user: break",
-      "assistant: This answer stops in the middle of a",
+      "assistant: Start at the market by the river. For the break at noon, there is a small",
     ]);
     expect(errors).toEqual(["agent_run_error_event"]);
   });

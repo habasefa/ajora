@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { BrandLook } from "./looks/BrandLook";
 import { DefaultLook } from "./looks/DefaultLook";
 import { OwnLook } from "./looks/OwnLook";
+import { ScreenshotScreen } from "./Screenshots";
 import { SpeedTestScreen } from "./SpeedTest";
 
 /** Without a server, the default look answers from a script on the phone. */
@@ -19,6 +20,9 @@ type Look = keyof typeof LOOKS;
 export default function App() {
   const [look, setLook] = useState<Look>("Default");
   if (process.env.EXPO_PUBLIC_SPEED_TEST === "1") return <SpeedTestScreen />;
+  if (process.env.EXPO_PUBLIC_SCREENSHOTS === "1" && url) {
+    return <ScreenshotScreen url={url} />;
+  }
 
   const Current = LOOKS[look];
   return (

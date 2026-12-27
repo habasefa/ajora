@@ -5,6 +5,12 @@ All notable changes to `@ajora/postgres` will be documented here. The format fol
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-27
+
+### Documentation
+
+- A new README and a [guide](../../docs/postgres.md). Nothing in the code changed.
+
 ## [1.0.1] - 2026-12-27
 
 The first stable release, for `@ajora/server` 1.x. The tables did not change. 1.0.0

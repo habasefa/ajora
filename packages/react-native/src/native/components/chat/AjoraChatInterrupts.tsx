@@ -11,6 +11,7 @@ import { useInterrupts } from "../../hooks/use-interrupts";
 import { readableDetails, readableName } from "../../lib/readable";
 import {
   AjoraChatDefaultLabels,
+  type AjoraChatLabels,
   useAjoraChatConfiguration,
 } from "../../providers/AjoraChatConfigurationProvider";
 import { useAjoraTheme } from "../../providers/AjoraThemeProvider";
@@ -37,6 +38,9 @@ export type RenderInterrupt = (
 export interface AjoraChatInterruptsProps {
   renderInterrupt?: RenderInterrupt;
 }
+
+const nameOf = (name: string, { toolNames }: AjoraChatLabels): string =>
+  toolNames[name] ?? readableName(name);
 
 /** What the agent asks before it goes on, below the last message. */
 export function AjoraChatInterrupts({
@@ -85,7 +89,7 @@ function DefaultInterrupt(props: AjoraInterruptProps) {
         interrupt.message ??
         labels.approvalTitle.replace(
           "{tool}",
-          readableName(toolName ?? interrupt.reason),
+          nameOf(toolName ?? interrupt.reason, labels),
         )
       }
       details={readableDetails({ ...args, ...detailsOf(interrupt) })}
@@ -126,7 +130,7 @@ function InputRequest({
     question,
     message,
     field.description,
-    readableName(toolName ?? name),
+    nameOf(toolName ?? name, labels),
   ].find((value) => typeof value === "string" && value) as string;
 
   const button = (label: string, onPress: () => void, isMain = false) => (

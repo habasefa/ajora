@@ -27,7 +27,8 @@ readable.
 ## Dark mode
 
 `Ajora` follows the phone. `colorScheme="light"` or `"dark"` fixes it. The app must allow dark mode at all, with
-`"userInterfaceStyle": "automatic"` in `app.json`; `npx ajora init` sets it.
+`"userInterfaceStyle": "automatic"` in `app.json`. `npx ajora init` adds it if there is no setting yet, and
+`npx ajora doctor` says when the app is always light.
 
 Colors that you set apply to both, so choose them by the scheme:
 

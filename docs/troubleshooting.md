@@ -92,6 +92,11 @@ Metro restart alone does not apply config-plugin changes.
 A star shape in place of a suggestion's icon means that its `iconFamily` is not
 in `iconFamilies` on `AjoraProvider`.
 
+## The app closes right at the start on iOS 27
+
+Seen with Expo SDK 54 and Xcode 27: iOS refuses apps that were built with its SDK and do not use the scene lifecycle, which
+the native project of SDK 54 does not. It comes from that project, not from Ajora. Move to a newer Expo SDK, or build with Xcode 26.
+
 ## The chat is not where it should be
 
 - **Nothing to see:** the chat fills its parent, which needs a height. Give it `flex: 1`, up to the root.

@@ -27,6 +27,9 @@ npx expo run:android # or run:ios
 and dark mode to `app.json`, and creates a screen: the route `/assistant` with Expo Router, else
 `AssistantScreen.tsx`. It changes nothing that is there already, and you can run it again.
 
+Most templates set `"userInterfaceStyle": "light"` in `app.json`. `init` leaves that alone, so the chat stays light until
+you change it to `"automatic"`.
+
 `run:android` and `run:ios` make a development build. After that, `npx expo start` is enough until you add another
 package with native code.
 

@@ -39,7 +39,8 @@ npx ajora init
 route `/assistant` with Expo Router, else `AssistantScreen.tsx`. It does not link to the
 screen, so do that yourself: a `<Link href="/assistant">`, a tab, or
 `<AssistantScreen />` in `App.tsx`. If the config is `app.config.js` or `.ts`, it prints
-what to add there; add it.
+what to add there; add it. It keeps a `"userInterfaceStyle": "light"` that the template has set;
+change it to `"automatic"` for dark mode.
 
 Check the result without a phone:
 

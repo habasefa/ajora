@@ -1,4 +1,4 @@
-import { cpSync, existsSync } from "node:fs";
+import { cpSync, existsSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { UserError } from "./project.mjs";
@@ -10,7 +10,9 @@ export function copySkill(root, { dir = ".claude/skills" } = {}) {
     throw new UserError("This copy of @ajora/react-native has no skill in it.");
   }
   const target = join(root, dir, "ajora");
-  // The skill belongs to the installed version, so an older copy is replaced.
+  // The skill belongs to the installed version, so an older copy is replaced,
+  // with the guides that are no longer in it.
+  rmSync(join(target, "references"), { recursive: true, force: true });
   cpSync(SOURCE, target, { recursive: true });
   console.log(`The Ajora skill is in ${relative(root, target)}.`);
   console.log("Run this again after you update @ajora/react-native.");

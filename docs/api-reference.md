@@ -206,6 +206,8 @@ Set these with `inputProps`:
 | `selectedModelId`             | `string`                                  | Selected model                                          |
 | `onModelSelect`               | `(model: ModelOption) => void`            | Model selection                                         |
 | `mentionSuggestions`          | `MentionSuggestion[]`                     | Mention candidates                                      |
+| `mentionTextStyle`            | `StyleProp<TextStyle>`                    | Text style for a selected reference                     |
+| `mentionPrefix`               | `{ text: string, style?: TextStyle }`     | Visible prefix for the label in the input               |
 | `onMentionSelect`             | `(suggestion) => void`                    | Mention selection                                       |
 | `MentionSuggestionsComponent` | component                                 | Replaces the mention list                               |
 | `showAddButton`               | `boolean`                                 | Show add affordance                                     |

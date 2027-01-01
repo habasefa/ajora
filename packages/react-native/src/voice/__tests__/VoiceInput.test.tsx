@@ -9,7 +9,6 @@ vi.mock("react-native", async () => (await import("../../native/components/chat/
 vi.mock("@gorhom/bottom-sheet", async () => (await import("../../native/components/chat/__tests__/native-mocks")).bottomSheet);
 vi.mock("react-native-reanimated", async () => (await import("../../native/components/chat/__tests__/native-mocks")).reanimated);
 vi.mock("react-native-safe-area-context", async () => (await import("../../native/components/chat/__tests__/native-mocks")).safeArea);
-vi.mock("react-native-controlled-mentions", async () => (await import("../../native/components/chat/__tests__/native-mocks")).mentions);
 vi.mock("@react-native-vector-icons/ionicons/static", async () => (await import("../../native/components/chat/__tests__/native-mocks")).icon);
 vi.mock("react-native-lightbox-v2", () => ({ default: ({ children }: any) => children }));
 vi.mock("../../native/lib/optional-haptics", () => ({ haptics: undefined }));

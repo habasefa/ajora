@@ -1,3 +1,4 @@
+import { parseMentions } from "./mentions";
 import type { UserMessage } from "../../ag-ui";
 
 /** The text of a user message, without its attachments. */
@@ -10,7 +11,7 @@ export function getUserMessageText(content?: UserMessage["content"]): string {
     .join("\n");
 }
 
-/** Turns the composer's mention markup, `{@}[Ada](user-1)`, into `@Ada`. */
+/** Clipboard text contains labels only. */
 export function toPlainMentions(text: string): string {
-  return text.replace(/\{([^{}]*)\}\[([^[\]]*)\]\([^()]*\)/g, "$1$2");
+  return parseMentions(text).map((part) => part.text).join("");
 }

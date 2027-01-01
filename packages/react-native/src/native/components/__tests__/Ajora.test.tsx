@@ -45,7 +45,6 @@ vi.mock("react-native-safe-area-context", async () => ({
     <div data-testid="safe-area-provider">{children}</div>
   ),
 }));
-vi.mock("react-native-controlled-mentions", async () => (await mocks()).mentions);
 vi.mock("@react-native-vector-icons/ionicons/static", async () => (await mocks()).icon);
 vi.mock("react-native-lightbox-v2", () => ({ default: ({ children }: any) => children }));
 vi.mock("../chat/AjoraChatThinkingIndicator", () => ({ default: () => null }));

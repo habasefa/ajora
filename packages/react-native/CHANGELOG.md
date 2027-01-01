@@ -6,6 +6,18 @@ project follows [semantic versioning](https://semver.org) from 1.0 on.
 
 ## [Unreleased]
 
+## [1.0.3] - 2027-01-01
+
+### Fixed
+
+- Backspace removes a selected mention in one press. Editing around a reference preserves its ID.
+- Existing messages with a duplicate mention wrapper display a single label.
+
+### Added
+
+- Use `mentionPrefix` for a custom glyph and `parseMentions` to render links in user messages.
+- The composer handles mentions directly, removing two dependencies.
+
 ## [1.0.2] - 2026-12-27
 
 ### Added

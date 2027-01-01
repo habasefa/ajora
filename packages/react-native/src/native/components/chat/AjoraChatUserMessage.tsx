@@ -1,3 +1,4 @@
+import { normalizeMentions, parseMentions } from "../../lib/mentions";
 import * as React from "react";
 import { useMemo, useState } from "react";
 import * as Clipboard from "expo-clipboard";
@@ -101,7 +102,7 @@ export function AjoraChatUserMessage({
   ...props
 }: AjoraChatUserMessageProps) {
   const flattenedContent = useMemo(
-    () => getUserMessageText(message.content),
+    () => normalizeMentions(getUserMessageText(message.content)),
     [message.content],
   );
 
@@ -235,7 +236,8 @@ export namespace AjoraChatUserMessage {
     const configuration = useAjoraChatConfiguration();
 
     const textColor = colors?.text ?? ajoraTheme.colors.userBubbleText;
-    const text = toPlainMentions(content);
+    const parts = useMemo(() => parseMentions(content), [content]);
+    const text = parts.map((part) => part.text).join("");
 
     const markdownTheme = React.useMemo<MarkdownTheme>(
       () => ({
@@ -275,7 +277,13 @@ export namespace AjoraChatUserMessage {
               lineHeight: markdownTheme.lineHeight,
             }}
           >
-            {text}
+            {parts.map((part) =>
+              part.mention ? (
+                <Text key={part.start} style={{ fontWeight: "600" }}>
+                  {part.text}
+                </Text>
+              ) : part.text,
+            )}
           </Text>
         ) : (
           <RichText

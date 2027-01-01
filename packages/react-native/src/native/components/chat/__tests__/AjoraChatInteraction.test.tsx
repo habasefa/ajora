@@ -15,7 +15,6 @@ vi.mock("react-native-reanimated", async () => (await import("./native-mocks")).
 vi.mock("react-native-keyboard-controller", async () => (await import("./native-mocks")).keyboardController);
 vi.mock("react-native-gesture-handler", async () => (await import("./native-mocks")).gestureHandler);
 vi.mock("react-native-safe-area-context", async () => (await import("./native-mocks")).safeArea);
-vi.mock("react-native-controlled-mentions", async () => (await import("./native-mocks")).mentions);
 vi.mock("@react-native-vector-icons/ionicons/static", async () => (await import("./native-mocks")).icon);
 vi.mock("react-native-lightbox-v2", () => ({ default: ({ children }: any) => children }));
 vi.mock("../../../lib/optional-haptics", () => ({ haptics: undefined }));

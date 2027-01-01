@@ -31,6 +31,7 @@ export type {
   UserMessage,
 } from "../ag-ui";
 export * from "./types";
+export { parseMentions, type MentionPart } from "./lib/mentions";
 export * from "./lib/slots";
 export * from "./lib/react-core";
 export * from "./lib/fileSystem";

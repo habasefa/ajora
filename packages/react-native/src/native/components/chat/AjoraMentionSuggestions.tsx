@@ -12,7 +12,6 @@ import {
   ScrollView,
   useWindowDimensions,
 } from "react-native";
-import { SuggestionsProvidedProps } from "react-native-controlled-mentions";
 import { useAjoraTheme } from "../../providers/AjoraThemeProvider";
 import Ionicons, {
   type IoniconsIconName,
@@ -40,8 +39,8 @@ export interface AjoraMentionSuggestionsTheme {
   };
 }
 
-export interface AjoraMentionSuggestionsProps
-  extends Omit<SuggestionsProvidedProps, "onSelect"> {
+export interface AjoraMentionSuggestionsProps {
+  keyword?: string;
   suggestions?: MentionSuggestion[];
   theme?: AjoraMentionSuggestionsTheme;
   onSelect: (suggestion: MentionSuggestion) => void;

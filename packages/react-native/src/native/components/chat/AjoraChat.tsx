@@ -1,3 +1,4 @@
+import { normalizeMentions } from "../../lib/mentions";
 import { useAgent } from "../../hooks/use-agent";
 import { useAgentMessages } from "../../hooks/use-agent-messages";
 import { useDraft } from "../../hooks/use-draft";
@@ -722,7 +723,7 @@ function AjoraChatInner({
   const handleEditMessage = useCallback((message: UserMessage) => {
     setEdit({
       id: message.id,
-      text: toPlainMentions(getUserMessageText(message.content)),
+      text: normalizeMentions(getUserMessageText(message.content)),
       attachments: [],
     });
   }, []);

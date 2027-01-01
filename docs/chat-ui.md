@@ -184,6 +184,12 @@ pass them as `suggestions`. An empty array shows none.
   `settings`, and `microphone`.
 - `settingsButton` replaces the settings button and its agent picker.
 - `MentionSuggestionsComponent` replaces the list of mention suggestions.
+  Pass `mentionSuggestions` with `id` and `name`. Selecting an item keeps the ID
+  and displays the name, for example `@Ada`. Backspace removes the full reference.
+  Use `mentionTextStyle` for the label and `mentionPrefix` for a display-only
+  prefix, such as a glyph with an icon font. If you override `getMentionValue`,
+  return just the ID. For a custom `userTextRenderer`, call `parseMentions(content)`
+  and render each part's `text` or use its `mention.id` and `mention.name` for a link.
 - `voiceInput` adds a [microphone](voice.md).
 - `isRunning` shows the stop button for a run that your app started itself.
 

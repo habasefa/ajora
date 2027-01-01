@@ -214,10 +214,3 @@ export const keyboardController = {
 export const icon = {
   default: ({ name }: any) => <i data-icon={name} />,
 };
-
-export const mentions = {
-  useMentions: ({ value, onChange }: any) => ({
-    textInputProps: { value, onChangeText: onChange },
-    triggers: { mention: {} },
-  }),
-};

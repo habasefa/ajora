@@ -1,3 +1,5 @@
+import { toPlainMentions } from "../../lib/message-text";
+import { normalizeMentions } from "../../lib/mentions";
 import React, {
   forwardRef,
   useCallback,
@@ -140,6 +142,7 @@ const AjoraChatInputComponent = forwardRef<
     onMentionSelect,
     onMentionKeywordChange,
     mentionTextStyle,
+    mentionPrefix,
     mentionLoading,
     SuggestionItem,
     MentionSuggestionsComponent,
@@ -368,7 +371,7 @@ const AjoraChatInputComponent = forwardRef<
     if (!canSend) return;
     setNotice(null);
 
-    const trimmedValue = resolvedValue.trim();
+    const trimmedValue = normalizeMentions(resolvedValue.trim());
     // Snapshot attachments BEFORE clearing — clear() aborts in-flight uploads
     // and empties the list. The snapshot is safe to pass along because every
     // entry is already in "uploaded" state (guaranteed by canSend).
@@ -555,6 +558,7 @@ const AjoraChatInputComponent = forwardRef<
       onMentionSelect={onMentionSelect}
       onMentionKeywordChange={onMentionKeywordChange}
       mentionTextStyle={mentionTextStyle}
+      mentionPrefix={mentionPrefix}
       mentionLoading={mentionLoading}
       SuggestionItem={SuggestionItem}
       MentionSuggestionsComponent={MentionSuggestionsComponent}
@@ -745,7 +749,7 @@ const AjoraChatInputComponent = forwardRef<
               key={id}
               icon="time-outline"
               label={labels.queuedMessageLabel}
-              text={text}
+              text={toPlainMentions(text)}
               action={
                 onEditQueuedMessage && {
                   label: labels.queuedMessageEditLabel,

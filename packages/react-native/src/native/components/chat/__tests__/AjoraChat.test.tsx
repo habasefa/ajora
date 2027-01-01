@@ -26,7 +26,6 @@ vi.mock("react-native-reanimated", async () => (await import("./native-mocks")).
 vi.mock("react-native-keyboard-controller", async () => (await import("./native-mocks")).keyboardController);
 vi.mock("react-native-gesture-handler", async () => (await import("./native-mocks")).gestureHandler);
 vi.mock("react-native-safe-area-context", async () => (await import("./native-mocks")).safeArea);
-vi.mock("react-native-controlled-mentions", async () => (await import("./native-mocks")).mentions);
 vi.mock("@react-native-vector-icons/ionicons/static", async () => (await import("./native-mocks")).icon);
 vi.mock("react-native-lightbox-v2", () => ({ default: ({ children }: any) => children }));
 const impactAsync = vi.hoisted(() => vi.fn(async () => {}));
@@ -952,7 +951,9 @@ describe("copying a user message", () => {
     agent.messages = [message("u1", "user", "ask {@}[Ada](user-1) {x}")];
     await renderChat(<App />);
 
-    fireEvent.contextMenu(screen.getByText("ask @Ada {x}"));
+    const mention = screen.getByText("@Ada");
+    expect(screen.getByText(/ask.*\{x\}/)).toBeTruthy();
+    fireEvent.contextMenu(mention);
     await act(async () => {
       fireEvent.click(screen.getByText("Copy"));
     });

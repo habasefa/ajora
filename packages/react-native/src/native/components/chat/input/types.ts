@@ -162,6 +162,8 @@ export interface AjoraChatInputProps {
   settingsButton?: React.ReactElement;
   /** Style for mention text in input */
   mentionTextStyle?: StyleProp<TextStyle>;
+  /** Replaces @ in the input only. Supports an icon font glyph and spacing. */
+  mentionPrefix?: { text: string; style?: StyleProp<TextStyle> };
   /** Whether mentions are loading */
   mentionLoading?: boolean;
   /** Custom component to render suggestion item */

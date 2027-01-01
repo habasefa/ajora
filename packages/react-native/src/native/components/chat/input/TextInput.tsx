@@ -1,20 +1,22 @@
-import React, { forwardRef, useEffect } from "react";
+import React, { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import {
   Platform,
+  Text,
   StyleProp,
   StyleSheet,
   TextInput as RNTextInput,
   TextInputProps,
   TextStyle,
 } from "react-native";
-import { TriggersConfig, useMentions } from "react-native-controlled-mentions";
 import {
   AjoraMentionSuggestions,
   type AjoraMentionSuggestionsProps,
   type MentionSuggestion,
 } from "../AjoraMentionSuggestions";
+import { editMentions, mentionQuery, replaceRange } from "../../../lib/mention-edit";
+import { formatMention, parseMentions } from "../../../lib/mentions";
 import { isDark } from "../../../lib/color";
-import type { AjoraChatInputTheme } from "./types";
+import type { AjoraChatInputTheme, AjoraChatInputProps } from "./types";
 
 export const LINE_HEIGHT = 20;
 
@@ -26,6 +28,7 @@ export interface AjoraChatTextInputProps extends Omit<TextInputProps, "style"> {
   onMentionSelect?: (suggestion: MentionSuggestion) => void;
   onMentionKeywordChange?: (keyword: string | null) => void;
   mentionTextStyle?: StyleProp<TextStyle>;
+  mentionPrefix?: AjoraChatInputProps["mentionPrefix"];
   mentionLoading?: boolean;
   SuggestionItem?: React.ComponentType<any>;
   /** Replaces the list of mention suggestions. */
@@ -43,6 +46,12 @@ export const AjoraChatTextInput = forwardRef<RNTextInput, AjoraChatTextInputProp
       testID,
       colors,
       mentionSuggestions,
+      mentionTextStyle,
+      mentionPrefix,
+      mentionLoading,
+      SuggestionItem,
+      maxSuggestions,
+      onSelectionChange,
       onMentionSelect,
       onMentionKeywordChange,
       value,
@@ -54,42 +63,55 @@ export const AjoraChatTextInput = forwardRef<RNTextInput, AjoraChatTextInputProp
     },
     ref,
   ) {
-    const triggersConfig: TriggersConfig<"mention"> = {
-      mention: {
-        trigger: "@",
-        textStyle: props.mentionTextStyle || {
-          fontWeight: "bold",
-          color: colors?.primary || "blue",
-        },
-      },
-    };
-
-    const { textInputProps, triggers } = useMentions({
-      value: value ?? "",
-      onChange: onChangeText || (() => {}),
-      triggersConfig,
-    });
+    const [selection, setSelection] = useState({ start: 0, end: 0 });
+    const pendingCaret = useRef<{ value: string; caret: number } | null>(null);
+    const [correction, setCorrection] = useState<number>();
+    // Android adjusts the cursor relative to the end when replacing styled
+    // text. Wait for that update, then restore the caret for just one frame.
+    useEffect(() => {
+      const pending = pendingCaret.current;
+      if (!pending || pending.value !== value) return;
+      const frame = requestAnimationFrame(() => {
+        pendingCaret.current = null;
+        setCorrection(pending.caret);
+      });
+      return () => cancelAnimationFrame(frame);
+    }, [value]);
+    useEffect(() => {
+      if (correction === undefined) return;
+      const frame = requestAnimationFrame(() => setCorrection(undefined));
+      return () => cancelAnimationFrame(frame);
+    }, [correction]);
+    const parts = useMemo(
+      () => parseMentions(value ?? "", mentionPrefix?.text),
+      [value, mentionPrefix?.text],
+    );
+    const query = mentionQuery(parts, selection);
+    const hasMentions = parts.some((part) => part.mention);
 
     useEffect(() => {
-      onMentionKeywordChange?.(triggers.mention?.keyword ?? null);
-    }, [triggers.mention?.keyword, onMentionKeywordChange]);
+      onMentionKeywordChange?.(query?.keyword ?? null);
+    }, [query?.keyword, onMentionKeywordChange]);
+
+    function selectMention(suggestion: MentionSuggestion) {
+      if (!query) return;
+      const name = getMentionPlainString?.(suggestion) ?? suggestion.name;
+      const id = getMentionValue?.(suggestion) ?? suggestion.id;
+      const next = parts.map((part) => part.text).join("")[query.end];
+      const space = next === undefined || next === "\n" ? " " : "";
+      onChangeText?.(replaceRange(parts, query, formatMention(name, id) + space));
+      onMentionSelect?.(suggestion);
+    }
 
     return (
       <>
         <MentionSuggestionsComponent
-          {...triggers.mention}
+          keyword={query?.keyword}
           suggestions={mentionSuggestions}
-          onSelect={(suggestion) => {
-            triggers.mention.onSelect({
-              ...suggestion,
-              id: getMentionValue?.(suggestion) ?? suggestion.id,
-              name: getMentionPlainString?.(suggestion) ?? suggestion.name,
-            });
-            onMentionSelect?.(suggestion);
-          }}
-          loading={props.mentionLoading}
-          SuggestionItem={props.SuggestionItem}
-          maxSuggestions={props.maxSuggestions}
+          onSelect={selectMention}
+          loading={mentionLoading}
+          SuggestionItem={SuggestionItem}
+          maxSuggestions={maxSuggestions}
         />
 
         <RNTextInput
@@ -113,8 +135,42 @@ export const AjoraChatTextInput = forwardRef<RNTextInput, AjoraChatTextInputProp
             Platform.OS === "ios" && !value ? undefined : placeholder
           }
           {...props}
-          {...textInputProps}
-        />
+          value={hasMentions ? undefined : value}
+          selection={
+            correction !== undefined
+              ? { start: correction, end: correction }
+              : props.selection
+          }
+          onSelectionChange={(event) => {
+            setSelection(event.nativeEvent.selection);
+            onSelectionChange?.(event);
+          }}
+          onChangeText={(next) => {
+            const edit = editMentions(parts, next, selection);
+            pendingCaret.current = edit.caret === undefined
+              ? null
+              : { value: edit.value, caret: edit.caret };
+            onChangeText?.(edit.value);
+          }}
+        >
+          {hasMentions ? (
+            <Text>
+              {parts.map((part) =>
+                part.mention ? (
+                  <Text
+                    key={part.start}
+                    style={mentionTextStyle ?? { fontWeight: "600", color: colors?.primary }}
+                  >
+                    {mentionPrefix ? (
+                      <Text style={mentionPrefix.style}>{mentionPrefix.text}</Text>
+                    ) : "@"}
+                    {part.mention.name}
+                  </Text>
+                ) : part.text,
+              )}
+            </Text>
+          ) : undefined}
+        </RNTextInput>
       </>
     );
   },

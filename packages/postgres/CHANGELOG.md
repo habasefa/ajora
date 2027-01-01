@@ -5,6 +5,12 @@ All notable changes to `@ajora/postgres` will be documented here. The format fol
 
 ## [Unreleased]
 
+## [1.0.3] - 2027-01-01
+
+### Compatibility
+
+- Released alongside the React Native mention update. No runtime or schema changes.
+
 ## [1.0.2] - 2026-12-27
 
 ### Documentation
